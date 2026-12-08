@@ -12,7 +12,8 @@ import {
   Megaphone, BookMarked as BookIcon, Target, Calendar,
   FlaskConical, TrendingUp, Mic, Building2 as Corp, Lightbulb,
   PartyPopper, Bus, Trophy,
-  UtensilsCrossed, AlertTriangle, MessageCircle, FolderOpen, Package, CreditCard
+  UtensilsCrossed, AlertTriangle, MessageCircle, FolderOpen, Package, CreditCard,
+  FileCheck, LogOut, CheckSquare, Gavel, ShieldAlert, Scale, Settings, Tag, Contact2, FileSearch
 } from 'lucide-react';
 
 const allGroups = [
@@ -148,7 +149,28 @@ const allGroups = [
       { to: '/forums',            icon: MessageCircle, label: 'Discussion Forums', desc: 'Course discussion threads & replies', roles: 'all' },
       { to: '/portfolio',         icon: FolderOpen,  label: 'e-Portfolio',         desc: 'Student portfolio, projects & achievements', roles: 'all' },
       { to: '/grievances',        icon: AlertTriangle, label: 'Grievance Cell',    desc: 'Student grievance submission & resolution', roles: 'all' },
-      { to: '/inventory',         icon: Package,     label: 'Inventory / Labs',    desc: 'Equipment, stationery & asset tracking', roles: ['admin','registrar','hod','accounts','faculty'] },
+      { to: '/inventory',         icon: Package,       label: 'Inventory / Labs',    desc: 'Equipment, stationery & asset tracking',       roles: ['admin','registrar','hod','accounts','faculty'] },
+      { to: '/certificates',      icon: FileCheck,     label: 'Certificates',         desc: 'Bonafide, NOC, TC & conduct certificate requests', roles: 'all' },
+      { to: '/doc-requests',      icon: FileSearch,    label: 'Document Requests',    desc: 'Student document request portal & tracking',      roles: 'all' },
+      { to: '/gate-pass',         icon: LogOut,        label: 'Gate Pass / Out-Pass', desc: 'OD pass, medical & hostel out-pass with approval', roles: 'all' },
+      { to: '/no-dues',           icon: CheckSquare,   label: 'No Dues / Clearance',  desc: 'Multi-department clearance before exam/graduation', roles: 'all' },
+      { to: '/id-cards',          icon: Contact2,        label: 'Student ID Cards',      desc: 'Generate & manage digital student ID cards',      roles: 'all' },
+    ]
+  },
+  {
+    group: 'Policy & Compliance',
+    color: 'bg-rose-50 border-rose-100',
+    iconBg: 'bg-rose-100',
+    iconColor: 'text-rose-600',
+    headingColor: 'text-rose-700',
+    items: [
+      { to: '/discipline',          icon: Gavel,       label: 'Discipline Management', desc: 'Warning letters, fines, suspension records',       roles: ['admin','registrar','hod','faculty'] },
+      { to: '/anti-ragging',        icon: ShieldAlert, label: 'Anti-Ragging Cell',     desc: 'UGC-mandated anti-ragging complaint portal',       roles: 'all' },
+      { to: '/icc',                 icon: Scale,       label: 'ICC / POSH',            desc: 'Internal Complaints Committee — POSH Act',         roles: 'all' },
+      { to: '/attendance-policy',   icon: Settings,    label: 'Attendance Policy',     desc: 'Min % rules, auto-block & parent notification',    roles: ['admin','registrar','hod'] },
+      { to: '/exam-eligibility',    icon: Award,       label: 'Exam Eligibility',      desc: 'Auto-check attendance, fees & dues before exam',   roles: ['admin','registrar','hod','faculty','student'] },
+      { to: '/fee-waivers',         icon: Tag,         label: 'Fee Waivers',           desc: 'Policy-based fee concessions & waiver applications', roles: 'all' },
+      { to: '/compliance',          icon: BarChart2,   label: 'AISHE / AICTE / UGC',  desc: 'Government compliance report auto-generation',     roles: ['admin','registrar','hod'] },
     ]
   },
   {

@@ -2923,6 +2923,191 @@ function seedExtendedData() {
     ].forEach(([n, c, p]) => ins.run(n, c, p));
     console.log('Seeded canteen menu.');
   }
+
+  // Phase 10 — Policy & Rules modules
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS certificate_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      student_name TEXT,
+      cert_type TEXT NOT NULL CHECK(cert_type IN ('bonafide','noc','transfer','conduct','study','migration','provisional','custom')),
+      purpose TEXT,
+      address TEXT,
+      status TEXT DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','issued')),
+      remarks TEXT,
+      cert_number TEXT UNIQUE,
+      issued_at TEXT,
+      reviewed_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS gate_passes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      pass_type TEXT NOT NULL CHECK(pass_type IN ('od','medical','personal','emergency','hostel_outpass')),
+      reason TEXT NOT NULL,
+      from_date TEXT NOT NULL,
+      to_date TEXT NOT NULL,
+      from_time TEXT,
+      to_time TEXT,
+      destination TEXT,
+      mentor_status TEXT DEFAULT 'pending' CHECK(mentor_status IN ('pending','approved','rejected')),
+      hod_status TEXT DEFAULT 'pending' CHECK(hod_status IN ('pending','approved','rejected','skipped')),
+      final_status TEXT DEFAULT 'pending' CHECK(final_status IN ('pending','approved','rejected')),
+      qr_code TEXT,
+      approved_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS visitor_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      visitor_name TEXT NOT NULL,
+      visitor_phone TEXT,
+      visitor_id_type TEXT,
+      visitor_id_number TEXT,
+      purpose TEXT NOT NULL,
+      person_to_meet TEXT,
+      department TEXT,
+      check_in TEXT DEFAULT (datetime('now')),
+      check_out TEXT,
+      badge_number TEXT,
+      logged_by INTEGER REFERENCES users(id)
+    );
+    CREATE TABLE IF NOT EXISTS no_dues (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL UNIQUE REFERENCES users(id),
+      library_status TEXT DEFAULT 'pending' CHECK(library_status IN ('pending','cleared','hold')),
+      fees_status TEXT DEFAULT 'pending' CHECK(fees_status IN ('pending','cleared','hold')),
+      hostel_status TEXT DEFAULT 'pending' CHECK(hostel_status IN ('pending','cleared','hold','na')),
+      lab_status TEXT DEFAULT 'pending' CHECK(lab_status IN ('pending','cleared','hold','na')),
+      sports_status TEXT DEFAULT 'pending' CHECK(sports_status IN ('pending','cleared','hold','na')),
+      overall_status TEXT DEFAULT 'pending' CHECK(overall_status IN ('pending','cleared')),
+      library_remarks TEXT,
+      fees_remarks TEXT,
+      hostel_remarks TEXT,
+      lab_remarks TEXT,
+      sports_remarks TEXT,
+      cleared_at TEXT,
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS discipline_records (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      incident_type TEXT NOT NULL CHECK(incident_type IN ('warning','show_cause','fine','suspension','expulsion','counselling','other')),
+      incident_date TEXT NOT NULL,
+      description TEXT NOT NULL,
+      action_taken TEXT,
+      fine_amount REAL DEFAULT 0,
+      fine_paid INTEGER DEFAULT 0,
+      status TEXT DEFAULT 'open' CHECK(status IN ('open','resolved','appealed')),
+      reported_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS anti_ragging_complaints (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      complainant_id INTEGER REFERENCES users(id),
+      is_anonymous INTEGER DEFAULT 0,
+      accused_description TEXT,
+      incident_date TEXT,
+      incident_location TEXT,
+      description TEXT NOT NULL,
+      witnesses TEXT,
+      status TEXT DEFAULT 'received' CHECK(status IN ('received','under_investigation','resolved','closed')),
+      committee_remarks TEXT,
+      action_taken TEXT,
+      assigned_to INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now')),
+      resolved_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS icc_complaints (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      complainant_id INTEGER REFERENCES users(id),
+      complainant_name TEXT,
+      is_anonymous INTEGER DEFAULT 0,
+      respondent_name TEXT,
+      respondent_role TEXT,
+      incident_date TEXT,
+      incident_location TEXT,
+      description TEXT NOT NULL,
+      evidence_description TEXT,
+      status TEXT DEFAULT 'received' CHECK(status IN ('received','acknowledged','under_inquiry','resolved','closed')),
+      committee_remarks TEXT,
+      action_taken TEXT,
+      assigned_to INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now')),
+      resolved_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS attendance_policy (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      min_percentage REAL DEFAULT 75,
+      warning_percentage REAL DEFAULT 80,
+      action TEXT DEFAULT 'notify' CHECK(action IN ('notify','block_exam','both')),
+      notify_parent INTEGER DEFAULT 1,
+      notify_student INTEGER DEFAULT 1,
+      is_active INTEGER DEFAULT 1,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS exam_eligibility (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      exam_id INTEGER REFERENCES examinations(id),
+      attendance_pct REAL,
+      fees_cleared INTEGER DEFAULT 0,
+      no_dues_cleared INTEGER DEFAULT 0,
+      is_eligible INTEGER DEFAULT 0,
+      block_reason TEXT,
+      checked_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(student_id, exam_id)
+    );
+    CREATE TABLE IF NOT EXISTS fee_waivers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      waiver_type TEXT NOT NULL CHECK(waiver_type IN ('percentage','fixed')),
+      waiver_value REAL NOT NULL,
+      condition_type TEXT CHECK(condition_type IN ('cgpa','income','category','sports','manual')),
+      condition_value TEXT,
+      applicable_to TEXT DEFAULT 'all',
+      is_active INTEGER DEFAULT 1,
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS fee_waiver_applications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      waiver_id INTEGER NOT NULL REFERENCES fee_waivers(id),
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      status TEXT DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+      approved_by INTEGER REFERENCES users(id),
+      remarks TEXT,
+      applied_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(waiver_id, student_id)
+    );
+    CREATE TABLE IF NOT EXISTS id_cards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL UNIQUE REFERENCES users(id),
+      card_number TEXT UNIQUE,
+      issued_date TEXT,
+      expiry_date TEXT,
+      status TEXT DEFAULT 'active' CHECK(status IN ('active','lost','expired','cancelled')),
+      reissue_count INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS compliance_reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      report_type TEXT NOT NULL CHECK(report_type IN ('aishe','aicte','ugc','naac_ssr','nirf','nba','custom')),
+      academic_year TEXT NOT NULL,
+      status TEXT DEFAULT 'draft' CHECK(status IN ('draft','generated','submitted')),
+      generated_data TEXT,
+      generated_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+  `);
+
+  // Seed default attendance policy if none exists
+  const apCount = db.prepare('SELECT COUNT(*) as c FROM attendance_policy').get().c;
+  if (apCount === 0) {
+    db.prepare("INSERT INTO attendance_policy (name, min_percentage, warning_percentage, action, notify_parent, notify_student) VALUES (?,?,?,?,?,?)")
+      .run('Default Policy', 75, 80, 'both', 1, 1);
+    console.log('Seeded default attendance policy.');
+  }
 }
 
 module.exports = { extendDatabase };

@@ -130,6 +130,20 @@ app.use('/api/events', require('./routes/events'));
 app.use('/api/transport', require('./routes/transport'));
 app.use('/api/sports', require('./routes/sports'));
 
+// Phase 10 — Policy & Rules modules
+app.use('/api/certificates', require('./routes/certificates'));
+app.use('/api/gate-pass', require('./routes/gate_pass'));
+app.use('/api/no-dues', require('./routes/no_dues'));
+app.use('/api/discipline', require('./routes/discipline'));
+app.use('/api/anti-ragging', require('./routes/anti_ragging'));
+app.use('/api/icc', require('./routes/icc'));
+app.use('/api/attendance-policy', require('./routes/attendance_policy'));
+app.use('/api/exam-eligibility', require('./routes/exam_eligibility'));
+app.use('/api/fee-waivers', require('./routes/fee_waivers'));
+app.use('/api/id-cards', require('./routes/id_cards'));
+app.use('/api/compliance', require('./routes/compliance'));
+app.use('/api/doc-requests', require('./routes/doc_requests'));
+
 // Phase 9 — New modules
 app.use('/api/canteen', require('./routes/canteen'));
 app.use('/api/scholarships', require('./routes/scholarships'));
@@ -155,7 +169,7 @@ app.use('/api/roles', require('./routes/roles'));
 // Vision 2036 AI Brain — Intelligence Engine
 app.use('/api/ai', require('./routes/ai_brain'));
 
-app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Date().toISOString(), name: 'MSRIM Digital Campus ERP', version: '3.2', modules: 90 }));
+app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Date().toISOString(), name: 'MSRIM Digital Campus ERP', version: '3.3', modules: 102 }));
 
 // Serve built React frontend (production mode — run BUILD-FRONTEND.bat first)
 const frontendDist = path.join(__dirname, '../frontend/dist');

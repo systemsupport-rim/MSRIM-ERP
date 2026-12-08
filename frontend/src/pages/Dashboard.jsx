@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../utils/api';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
-import { Users, GraduationCap, BookOpen, Bell, TrendingUp, DollarSign, Library, Briefcase, FileText, Calendar, AlertCircle, CheckCircle, PartyPopper, Bus, Trophy, UtensilsCrossed, Award, AlertTriangle, MessageCircle, Users2, FolderOpen, Package, CreditCard } from 'lucide-react';
+import { Users, GraduationCap, BookOpen, Bell, TrendingUp, DollarSign, Library, Briefcase, FileText, Calendar, AlertCircle, CheckCircle, PartyPopper, Bus, Trophy, UtensilsCrossed, Award, AlertTriangle, MessageCircle, Users2, FolderOpen, Package, CreditCard, FileCheck, LogOut, CheckSquare, ShieldAlert, Scale, Contact2 } from 'lucide-react';
 
 const COLORS = ['#003087','#1e56a0','#f97316','#10b981','#6366f1','#ec4899'];
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -47,7 +47,13 @@ const QUICK_ACCESS = [
   { to: '/forums',      icon: MessageCircle,   label: 'Discussion Forums',   desc: 'Course discussions & Q&A',                color: 'bg-indigo-50 border-indigo-100',iconBg: 'bg-indigo-100', iconColor: 'text-indigo-600' },
   { to: '/clubs',       icon: Users2,          label: 'Clubs & Societies',   desc: 'Join clubs & student activities',         color: 'bg-teal-50 border-teal-100',   iconBg: 'bg-teal-100',   iconColor: 'text-teal-600' },
   { to: '/portfolio',   icon: FolderOpen,      label: 'e-Portfolio',         desc: 'Showcase projects & achievements',        color: 'bg-violet-50 border-violet-100',iconBg: 'bg-violet-100', iconColor: 'text-violet-600' },
-  { to: '/payments',    icon: CreditCard,      label: 'Online Payments',     desc: 'Pay fees via UPI, card & net banking',    color: 'bg-emerald-50 border-emerald-100',iconBg:'bg-emerald-100',iconColor:'text-emerald-600' },
+  { to: '/payments',      icon: CreditCard,   label: 'Online Payments',     desc: 'Pay fees via UPI, card & net banking',   color: 'bg-emerald-50 border-emerald-100',  iconBg: 'bg-emerald-100',  iconColor: 'text-emerald-600' },
+  { to: '/certificates',  icon: FileCheck,    label: 'Certificates',        desc: 'Request bonafide, NOC & TC online',      color: 'bg-blue-50 border-blue-100',        iconBg: 'bg-blue-100',     iconColor: 'text-blue-600' },
+  { to: '/gate-pass',     icon: LogOut,       label: 'Gate Pass',           desc: 'Apply for OD, medical & outpass',        color: 'bg-lime-50 border-lime-100',        iconBg: 'bg-lime-100',     iconColor: 'text-lime-600' },
+  { to: '/no-dues',       icon: CheckSquare,  label: 'No Dues',             desc: 'Check clearance status before exams',    color: 'bg-cyan-50 border-cyan-100',        iconBg: 'bg-cyan-100',     iconColor: 'text-cyan-600' },
+  { to: '/anti-ragging',  icon: ShieldAlert,  label: 'Anti-Ragging Cell',   desc: 'Report & track anti-ragging complaints', color: 'bg-red-50 border-red-100',          iconBg: 'bg-red-100',      iconColor: 'text-red-600' },
+  { to: '/icc',           icon: Scale,        label: 'ICC / POSH',          desc: 'Internal complaints committee',          color: 'bg-purple-50 border-purple-100',    iconBg: 'bg-purple-100',   iconColor: 'text-purple-600' },
+  { to: '/id-cards',      icon: Contact2,       label: 'ID Card',             desc: 'View & download your student ID card',   color: 'bg-gray-50 border-gray-200',        iconBg: 'bg-gray-100',     iconColor: 'text-gray-600' },
 ];
 
 function QuickAccess() {

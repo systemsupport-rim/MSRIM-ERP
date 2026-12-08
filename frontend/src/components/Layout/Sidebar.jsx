@@ -12,7 +12,9 @@ import {
   FlaskConical, TrendingUp, Globe, Mic, Target, Lightbulb,
   PartyPopper, Bus, Trophy,
   UtensilsCrossed, GraduationCap as ScholarshipIcon, AlertTriangle,
-  MessageCircle, Users as ClubIcon, FolderOpen, Package, TrendingUp as IncrementIcon, CreditCard
+  MessageCircle, Users as ClubIcon, FolderOpen, Package, TrendingUp as IncrementIcon, CreditCard,
+  FileCheck, LogOut, CheckSquare, Gavel, ShieldAlert, Scale, Settings, ClipboardCheck as EligIcon,
+  Tag, Contact2, BarChart2, FileSearch
 } from 'lucide-react';
 
 const mainItems = [
@@ -447,6 +449,102 @@ const moduleNavMap = [
     ],
   },
   {
+    match: ['/certificates'],
+    label: 'Certificates',
+    back: '/admin-console',
+    items: [
+      { to: '/certificates', icon: FileCheck, label: 'Certificate Requests' },
+    ],
+  },
+  {
+    match: ['/gate-pass'],
+    label: 'Gate Pass',
+    back: '/admin-console',
+    items: [
+      { to: '/gate-pass', icon: LogOut, label: 'Gate Pass / Out-Pass' },
+    ],
+  },
+  {
+    match: ['/no-dues'],
+    label: 'No Dues / Clearance',
+    back: '/admin-console',
+    items: [
+      { to: '/no-dues', icon: CheckSquare, label: 'No Dues Clearance' },
+    ],
+  },
+  {
+    match: ['/discipline'],
+    label: 'Discipline',
+    back: '/admin-console',
+    items: [
+      { to: '/discipline', icon: Gavel, label: 'Discipline Records' },
+    ],
+  },
+  {
+    match: ['/anti-ragging'],
+    label: 'Anti-Ragging Cell',
+    back: '/admin-console',
+    items: [
+      { to: '/anti-ragging', icon: ShieldAlert, label: 'Anti-Ragging' },
+    ],
+  },
+  {
+    match: ['/icc'],
+    label: 'ICC / POSH',
+    back: '/admin-console',
+    items: [
+      { to: '/icc', icon: Scale, label: 'ICC Complaints' },
+    ],
+  },
+  {
+    match: ['/attendance-policy'],
+    label: 'Attendance Policy',
+    back: '/admin-console',
+    items: [
+      { to: '/attendance-policy', icon: Settings, label: 'Policy Rules' },
+    ],
+  },
+  {
+    match: ['/exam-eligibility'],
+    label: 'Exam Eligibility',
+    back: '/admin-console',
+    items: [
+      { to: '/exam-eligibility', icon: EligIcon, label: 'Eligibility Check' },
+    ],
+  },
+  {
+    match: ['/fee-waivers'],
+    label: 'Fee Waivers',
+    back: '/admin-console',
+    items: [
+      { to: '/fee-waivers', icon: Tag, label: 'Fee Waivers' },
+    ],
+  },
+  {
+    match: ['/id-cards'],
+    label: 'Student ID Cards',
+    back: '/admin-console',
+    items: [
+      { to: '/id-cards', icon: Contact2, label: 'ID Cards' },
+    ],
+  },
+  {
+    match: ['/compliance'],
+    label: 'Compliance Reports',
+    back: '/admin-console',
+    items: [
+      { to: '/compliance', icon: BarChart2, label: 'AISHE / AICTE / UGC' },
+    ],
+  },
+  {
+    match: ['/doc-requests'],
+    label: 'Document Requests',
+    back: '/admin-console',
+    items: [
+      { to: '/doc-requests', icon: FileSearch, label: 'Doc Requests' },
+    ],
+  },
+  {
     match: ['/structure', '/analytics', '/reports', '/drive', '/roles', '/admin-privileges'],
     label: 'Admin Console',
     back: '/admin-console',
@@ -544,8 +642,8 @@ export default function Sidebar({ isOpen, onToggle }) {
 
       {/* Footer */}
       <div className="p-3 border-t border-white/10 flex-shrink-0">
-        <p className="text-blue-400 text-xs text-center">MSRIM Digital Campus v3.2</p>
-        <p className="text-blue-500 text-xs text-center">90 Modules · 220+ Features</p>
+        <p className="text-blue-400 text-xs text-center">MSRIM Digital Campus v3.3</p>
+        <p className="text-blue-500 text-xs text-center">102 Modules · 250+ Features</p>
       </div>
     </aside>
   );

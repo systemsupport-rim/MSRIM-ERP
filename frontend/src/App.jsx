@@ -88,6 +88,19 @@ import Integrations from './pages/Integrations/Integrations';
 import Events from './pages/Events/Events';
 import Transport from './pages/Transport/Transport';
 import Sports from './pages/Sports/Sports';
+// Phase 10 – Policy & Rules modules
+import Certificates from './pages/Certificates/Certificates';
+import GatePass from './pages/GatePass/GatePass';
+import NoDues from './pages/NoDues/NoDues';
+import Discipline from './pages/Discipline/Discipline';
+import AntiRagging from './pages/AntiRagging/AntiRagging';
+import ICC from './pages/ICC/ICC';
+import AttendancePolicy from './pages/AttendancePolicy/AttendancePolicy';
+import ExamEligibility from './pages/ExamEligibility/ExamEligibility';
+import FeeWaivers from './pages/FeeWaivers/FeeWaivers';
+import IDCards from './pages/IDCards/IDCards';
+import Compliance from './pages/Compliance/Compliance';
+import DocRequests from './pages/DocRequests/DocRequests';
 // Phase 9 – New modules
 import Canteen from './pages/Canteen/Canteen';
 import Scholarships from './pages/Scholarships/Scholarships';
@@ -214,6 +227,19 @@ function AppRoutes() {
         <Route path="/events" element={<Events />} />
         <Route path="/transport" element={<ProtectedRoute roles={['admin','registrar','hod','faculty','student']}><Transport /></ProtectedRoute>} />
         <Route path="/sports" element={<Sports />} />
+        {/* Phase 10 – Policy & Rules */}
+        <Route path="/certificates" element={<Certificates />} />
+        <Route path="/gate-pass" element={<GatePass />} />
+        <Route path="/no-dues" element={<NoDues />} />
+        <Route path="/discipline" element={<ProtectedRoute roles={['admin','registrar','hod','faculty']}><Discipline /></ProtectedRoute>} />
+        <Route path="/anti-ragging" element={<AntiRagging />} />
+        <Route path="/icc" element={<ICC />} />
+        <Route path="/attendance-policy" element={<ProtectedRoute roles={['admin','registrar','hod']}><AttendancePolicy /></ProtectedRoute>} />
+        <Route path="/exam-eligibility" element={<ProtectedRoute roles={['admin','registrar','hod','faculty','student']}><ExamEligibility /></ProtectedRoute>} />
+        <Route path="/fee-waivers" element={<FeeWaivers />} />
+        <Route path="/id-cards" element={<IDCards />} />
+        <Route path="/compliance" element={<ProtectedRoute roles={['admin','registrar','hod']}><Compliance /></ProtectedRoute>} />
+        <Route path="/doc-requests" element={<DocRequests />} />
         {/* Phase 9 – New modules */}
         <Route path="/canteen" element={<Canteen />} />
         <Route path="/scholarships" element={<Scholarships />} />

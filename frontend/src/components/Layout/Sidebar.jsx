@@ -10,7 +10,9 @@ import {
   Layers, Brain, BarChart3, HardDrive, Shield, KeyRound, ArrowLeft,
   MessageSquare, Send, Settings2, MapPin,
   FlaskConical, TrendingUp, Globe, Mic, Target, Lightbulb,
-  PartyPopper, Bus, Trophy
+  PartyPopper, Bus, Trophy,
+  UtensilsCrossed, GraduationCap as ScholarshipIcon, AlertTriangle,
+  MessageCircle, Users as ClubIcon, FolderOpen, Package, TrendingUp as IncrementIcon, CreditCard
 } from 'lucide-react';
 
 const mainItems = [
@@ -373,6 +375,78 @@ const moduleNavMap = [
     ],
   },
   {
+    match: ['/canteen'],
+    label: 'Canteen Management',
+    back: '/admin-console',
+    items: [
+      { to: '/canteen', icon: UtensilsCrossed, label: 'Menu & Orders' },
+    ],
+  },
+  {
+    match: ['/scholarships'],
+    label: 'Scholarships',
+    back: '/admin-console',
+    items: [
+      { to: '/scholarships', icon: Award, label: 'Scholarships' },
+    ],
+  },
+  {
+    match: ['/grievances'],
+    label: 'Grievance Cell',
+    back: '/admin-console',
+    items: [
+      { to: '/grievances', icon: AlertTriangle, label: 'Grievances' },
+    ],
+  },
+  {
+    match: ['/forums'],
+    label: 'Discussion Forums',
+    back: '/admin-console',
+    items: [
+      { to: '/forums', icon: MessageCircle, label: 'Forums' },
+    ],
+  },
+  {
+    match: ['/clubs'],
+    label: 'Clubs & Societies',
+    back: '/admin-console',
+    items: [
+      { to: '/clubs', icon: Users2, label: 'All Clubs' },
+    ],
+  },
+  {
+    match: ['/portfolio'],
+    label: 'e-Portfolio',
+    back: '/admin-console',
+    items: [
+      { to: '/portfolio', icon: FolderOpen, label: 'My Portfolio' },
+    ],
+  },
+  {
+    match: ['/inventory'],
+    label: 'Inventory / Labs',
+    back: '/admin-console',
+    items: [
+      { to: '/inventory', icon: Package, label: 'Inventory' },
+    ],
+  },
+  {
+    match: ['/hr/increments'],
+    label: 'Increment & Promotion',
+    back: '/admin-console',
+    items: [
+      { to: '/hr/increments', icon: TrendingUp, label: 'Increments' },
+    ],
+  },
+  {
+    match: ['/payments'],
+    label: 'Online Payments',
+    back: '/admin-console',
+    items: [
+      { to: '/payments', icon: CreditCard, label: 'Payments' },
+    ],
+  },
+  {
     match: ['/structure', '/analytics', '/reports', '/drive', '/roles', '/admin-privileges'],
     label: 'Admin Console',
     back: '/admin-console',
@@ -470,8 +544,8 @@ export default function Sidebar({ isOpen, onToggle }) {
 
       {/* Footer */}
       <div className="p-3 border-t border-white/10 flex-shrink-0">
-        <p className="text-blue-400 text-xs text-center">MSRIM Digital Campus v3.1</p>
-        <p className="text-blue-500 text-xs text-center">81 Modules · 200+ Features</p>
+        <p className="text-blue-400 text-xs text-center">MSRIM Digital Campus v3.2</p>
+        <p className="text-blue-500 text-xs text-center">90 Modules · 220+ Features</p>
       </div>
     </aside>
   );

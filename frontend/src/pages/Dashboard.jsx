@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../utils/api';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
-import { Users, GraduationCap, BookOpen, Bell, TrendingUp, DollarSign, Library, Briefcase, FileText, Calendar, AlertCircle, CheckCircle, PartyPopper, Bus, Trophy } from 'lucide-react';
+import { Users, GraduationCap, BookOpen, Bell, TrendingUp, DollarSign, Library, Briefcase, FileText, Calendar, AlertCircle, CheckCircle, PartyPopper, Bus, Trophy, UtensilsCrossed, Award, AlertTriangle, MessageCircle, Users2, FolderOpen, Package, CreditCard } from 'lucide-react';
 
 const COLORS = ['#003087','#1e56a0','#f97316','#10b981','#6366f1','#ec4899'];
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -38,9 +38,16 @@ function NoticeCard({ notice }) {
 }
 
 const QUICK_ACCESS = [
-  { to: '/events',    icon: PartyPopper, label: 'Events & Activities', desc: 'Campus events, fests & workshops', color: 'bg-pink-50 border-pink-100', iconBg: 'bg-pink-100', iconColor: 'text-pink-600' },
-  { to: '/transport', icon: Bus,         label: 'Transport Mgmt',      desc: 'Bus routes & student passes',    color: 'bg-sky-50 border-sky-100',   iconBg: 'bg-sky-100',   iconColor: 'text-sky-600' },
-  { to: '/sports',    icon: Trophy,      label: 'Sports & Recreation', desc: 'Teams, tournaments & facilities', color: 'bg-amber-50 border-amber-100', iconBg: 'bg-amber-100', iconColor: 'text-amber-600' },
+  { to: '/events',      icon: PartyPopper,     label: 'Events & Activities', desc: 'Campus events, fests & workshops',        color: 'bg-pink-50 border-pink-100',   iconBg: 'bg-pink-100',   iconColor: 'text-pink-600' },
+  { to: '/transport',   icon: Bus,             label: 'Transport Mgmt',      desc: 'Bus routes & student passes',             color: 'bg-sky-50 border-sky-100',     iconBg: 'bg-sky-100',    iconColor: 'text-sky-600' },
+  { to: '/sports',      icon: Trophy,          label: 'Sports & Recreation', desc: 'Teams, tournaments & facilities',         color: 'bg-amber-50 border-amber-100', iconBg: 'bg-amber-100',  iconColor: 'text-amber-600' },
+  { to: '/canteen',     icon: UtensilsCrossed, label: 'Canteen',             desc: 'Menu, meal orders & vendors',             color: 'bg-orange-50 border-orange-100',iconBg: 'bg-orange-100', iconColor: 'text-orange-600' },
+  { to: '/scholarships',icon: Award,           label: 'Scholarships',        desc: 'Apply for scholarships & concessions',    color: 'bg-yellow-50 border-yellow-100',iconBg: 'bg-yellow-100', iconColor: 'text-yellow-600' },
+  { to: '/grievances',  icon: AlertTriangle,   label: 'Grievance Cell',      desc: 'Submit & track grievances',               color: 'bg-red-50 border-red-100',     iconBg: 'bg-red-100',    iconColor: 'text-red-600' },
+  { to: '/forums',      icon: MessageCircle,   label: 'Discussion Forums',   desc: 'Course discussions & Q&A',                color: 'bg-indigo-50 border-indigo-100',iconBg: 'bg-indigo-100', iconColor: 'text-indigo-600' },
+  { to: '/clubs',       icon: Users2,          label: 'Clubs & Societies',   desc: 'Join clubs & student activities',         color: 'bg-teal-50 border-teal-100',   iconBg: 'bg-teal-100',   iconColor: 'text-teal-600' },
+  { to: '/portfolio',   icon: FolderOpen,      label: 'e-Portfolio',         desc: 'Showcase projects & achievements',        color: 'bg-violet-50 border-violet-100',iconBg: 'bg-violet-100', iconColor: 'text-violet-600' },
+  { to: '/payments',    icon: CreditCard,      label: 'Online Payments',     desc: 'Pay fees via UPI, card & net banking',    color: 'bg-emerald-50 border-emerald-100',iconBg:'bg-emerald-100',iconColor:'text-emerald-600' },
 ];
 
 function QuickAccess() {

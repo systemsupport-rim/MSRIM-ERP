@@ -88,6 +88,16 @@ import Integrations from './pages/Integrations/Integrations';
 import Events from './pages/Events/Events';
 import Transport from './pages/Transport/Transport';
 import Sports from './pages/Sports/Sports';
+// Phase 9 – New modules
+import Canteen from './pages/Canteen/Canteen';
+import Scholarships from './pages/Scholarships/Scholarships';
+import Grievances from './pages/Grievances/Grievances';
+import Forums from './pages/Forums/Forums';
+import Clubs from './pages/Clubs/Clubs';
+import Portfolio from './pages/Portfolio/Portfolio';
+import Inventory from './pages/Inventory/Inventory';
+import HRIncrements from './pages/HR/HRIncrements';
+import Payments from './pages/Payments/Payments';
 
 function ProtectedRoute({ children, roles }) {
   const { user } = useAuth();
@@ -204,6 +214,16 @@ function AppRoutes() {
         <Route path="/events" element={<Events />} />
         <Route path="/transport" element={<ProtectedRoute roles={['admin','registrar','hod','faculty','student']}><Transport /></ProtectedRoute>} />
         <Route path="/sports" element={<Sports />} />
+        {/* Phase 9 – New modules */}
+        <Route path="/canteen" element={<Canteen />} />
+        <Route path="/scholarships" element={<Scholarships />} />
+        <Route path="/grievances" element={<Grievances />} />
+        <Route path="/forums" element={<Forums />} />
+        <Route path="/clubs" element={<Clubs />} />
+        <Route path="/portfolio" element={<Portfolio />} />
+        <Route path="/inventory" element={<ProtectedRoute roles={['admin','registrar','hod','accounts','faculty']}><Inventory /></ProtectedRoute>} />
+        <Route path="/hr/increments" element={<ProtectedRoute roles={['admin','registrar','hod']}><HRIncrements /></ProtectedRoute>} />
+        <Route path="/payments" element={<Payments />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" />} />
     </Routes>

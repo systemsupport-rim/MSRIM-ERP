@@ -2718,6 +2718,211 @@ function seedExtendedData() {
       created_at TEXT DEFAULT (datetime('now'))
     );
   `);
+
+  // Phase 9 — New modules: Canteen, Scholarships, Grievances, Forums, Clubs, Portfolio, Inventory, Increments, Payments
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS canteen_menu (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('breakfast','lunch','snacks','beverages','dinner')),
+      price REAL NOT NULL,
+      available INTEGER DEFAULT 1,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS canteen_orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER REFERENCES users(id),
+      item_name TEXT NOT NULL,
+      quantity INTEGER NOT NULL DEFAULT 1,
+      total_amount REAL NOT NULL,
+      status TEXT DEFAULT 'pending' CHECK(status IN ('pending','confirmed','ready','delivered','cancelled')),
+      ordered_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS scholarships (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL CHECK(type IN ('merit','need','sports','government','institutional')),
+      amount REAL NOT NULL,
+      eligibility TEXT,
+      deadline TEXT,
+      total_seats INTEGER DEFAULT 0,
+      status TEXT DEFAULT 'active' CHECK(status IN ('active','closed','draft')),
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS scholarship_applications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      scholarship_id INTEGER NOT NULL REFERENCES scholarships(id),
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      reason TEXT,
+      status TEXT DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','disbursed')),
+      remarks TEXT,
+      applied_at TEXT DEFAULT (datetime('now')),
+      reviewed_at TEXT,
+      reviewed_by INTEGER REFERENCES users(id),
+      UNIQUE(scholarship_id, student_id)
+    );
+    CREATE TABLE IF NOT EXISTS grievances (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      student_name TEXT,
+      category TEXT NOT NULL CHECK(category IN ('academic','administrative','facility','faculty','harassment','other')),
+      subject TEXT NOT NULL,
+      description TEXT,
+      priority TEXT DEFAULT 'medium' CHECK(priority IN ('low','medium','high','urgent')),
+      status TEXT DEFAULT 'open' CHECK(status IN ('open','in_progress','resolved','closed')),
+      assigned_to INTEGER REFERENCES users(id),
+      resolution TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      resolved_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS forum_threads (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      course_id INTEGER REFERENCES courses(id),
+      title TEXT NOT NULL,
+      body TEXT,
+      author_id INTEGER NOT NULL REFERENCES users(id),
+      pinned INTEGER DEFAULT 0,
+      reply_count INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS forum_replies (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      thread_id INTEGER NOT NULL REFERENCES forum_threads(id) ON DELETE CASCADE,
+      body TEXT NOT NULL,
+      author_id INTEGER NOT NULL REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS clubs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      type TEXT DEFAULT 'general' CHECK(type IN ('academic','cultural','sports','technical','social','general')),
+      description TEXT,
+      faculty_advisor_id INTEGER REFERENCES users(id),
+      status TEXT DEFAULT 'active' CHECK(status IN ('active','inactive')),
+      established_year TEXT,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS club_members (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      club_id INTEGER NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      role TEXT DEFAULT 'member' CHECK(role IN ('president','secretary','treasurer','member')),
+      joined_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(club_id, student_id)
+    );
+    CREATE TABLE IF NOT EXISTS portfolios (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL UNIQUE REFERENCES users(id),
+      bio TEXT,
+      skills TEXT,
+      linkedin_url TEXT,
+      github_url TEXT,
+      website_url TEXT,
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS portfolio_projects (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      portfolio_id INTEGER NOT NULL REFERENCES portfolios(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      description TEXT,
+      tech_stack TEXT,
+      project_url TEXT,
+      status TEXT DEFAULT 'completed' CHECK(status IN ('ongoing','completed')),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS portfolio_achievements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      portfolio_id INTEGER NOT NULL REFERENCES portfolios(id) ON DELETE CASCADE,
+      type TEXT CHECK(type IN ('award','certification','publication','competition','internship','other')),
+      title TEXT NOT NULL,
+      description TEXT,
+      date TEXT,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS inventory_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('lab_equipment','stationery','furniture','it_assets','sports','books','other')),
+      quantity INTEGER NOT NULL DEFAULT 0,
+      unit TEXT DEFAULT 'units',
+      location TEXT,
+      min_stock INTEGER DEFAULT 0,
+      supplier TEXT,
+      unit_cost REAL DEFAULT 0,
+      status TEXT DEFAULT 'active',
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS inventory_transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      item_id INTEGER NOT NULL REFERENCES inventory_items(id),
+      type TEXT NOT NULL CHECK(type IN ('in','out','adjustment')),
+      quantity INTEGER NOT NULL,
+      reference TEXT,
+      notes TEXT,
+      user_id INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS employee_increments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      employee_id INTEGER NOT NULL REFERENCES users(id),
+      type TEXT NOT NULL CHECK(type IN ('increment','promotion','demotion','designation_change')),
+      old_designation TEXT,
+      new_designation TEXT,
+      old_salary REAL,
+      new_salary REAL,
+      increment_percent REAL,
+      effective_date TEXT NOT NULL,
+      reason TEXT,
+      status TEXT DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+      approved_by INTEGER REFERENCES users(id),
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS payment_transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      student_name TEXT,
+      amount REAL NOT NULL,
+      purpose TEXT NOT NULL,
+      payment_method TEXT DEFAULT 'online' CHECK(payment_method IN ('online','upi','card','netbanking','cash')),
+      gateway_ref TEXT,
+      status TEXT DEFAULT 'pending' CHECK(status IN ('pending','success','failed','refunded')),
+      receipt_no TEXT UNIQUE,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+  `);
+
+  // Migrate inventory_items: add quantity/unit_cost columns if old procurement schema exists
+  try {
+    const invCols = db.prepare("PRAGMA table_info(inventory_items)").all().map(c => c.name);
+    if (!invCols.includes('quantity'))  { db.exec("ALTER TABLE inventory_items ADD COLUMN quantity INTEGER DEFAULT 0"); console.log('inventory_items: added quantity.'); }
+    if (!invCols.includes('unit_cost')) { db.exec("ALTER TABLE inventory_items ADD COLUMN unit_cost REAL DEFAULT 0"); console.log('inventory_items: added unit_cost.'); }
+    if (!invCols.includes('unit'))      { db.exec("ALTER TABLE inventory_items ADD COLUMN unit TEXT DEFAULT 'units'"); console.log('inventory_items: added unit.'); }
+    if (!invCols.includes('supplier'))  { db.exec("ALTER TABLE inventory_items ADD COLUMN supplier TEXT"); console.log('inventory_items: added supplier.'); }
+    if (!invCols.includes('status'))    { db.exec("ALTER TABLE inventory_items ADD COLUMN status TEXT DEFAULT 'active'"); console.log('inventory_items: added status.'); }
+    if (!invCols.includes('min_stock')) { db.exec("ALTER TABLE inventory_items ADD COLUMN min_stock INTEGER DEFAULT 0"); console.log('inventory_items: added min_stock.'); }
+    if (!invCols.includes('category'))  { db.exec("ALTER TABLE inventory_items ADD COLUMN category TEXT DEFAULT 'other'"); console.log('inventory_items: added category.'); }
+    // Copy current_stock → quantity for pre-existing rows that have current_stock but quantity=0
+    if (invCols.includes('current_stock')) {
+      db.exec("UPDATE inventory_items SET quantity = current_stock WHERE quantity = 0 AND current_stock > 0");
+      console.log('inventory_items: synced current_stock → quantity.');
+    }
+  } catch(e) { console.log('inventory_items migration skipped:', e.message); }
+
+  // Seed canteen menu if empty
+  const menuCount = db.prepare('SELECT COUNT(*) as c FROM canteen_menu').get();
+  if (menuCount.c === 0) {
+    const ins = db.prepare("INSERT INTO canteen_menu (name, category, price) VALUES (?,?,?)");
+    [
+      ['Idli Sambar (2 pcs)', 'breakfast', 25], ['Poha', 'breakfast', 20], ['Upma', 'breakfast', 20],
+      ['Masala Dosa', 'breakfast', 40], ['Tea', 'beverages', 10], ['Coffee', 'beverages', 15],
+      ['Veg Thali', 'lunch', 70], ['Paneer Rice', 'lunch', 80], ['Curd Rice', 'lunch', 50],
+      ['Samosa (2 pcs)', 'snacks', 20], ['Bread Omelette', 'snacks', 35], ['Vada Pav', 'snacks', 25],
+      ['Chapati (3 pcs)', 'dinner', 40], ['Rajma Rice', 'dinner', 65], ['Buttermilk', 'beverages', 10],
+    ].forEach(([n, c, p]) => ins.run(n, c, p));
+    console.log('Seeded canteen menu.');
+  }
 }
 
 module.exports = { extendDatabase };

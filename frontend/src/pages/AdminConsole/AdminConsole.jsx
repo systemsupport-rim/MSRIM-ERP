@@ -11,7 +11,8 @@ import {
   MessageSquare, Send, BarChart2, Cpu, Bell, Globe, MapPin, Video,
   Megaphone, BookMarked as BookIcon, Target, Calendar,
   FlaskConical, TrendingUp, Mic, Building2 as Corp, Lightbulb,
-  PartyPopper, Bus, Trophy
+  PartyPopper, Bus, Trophy,
+  UtensilsCrossed, AlertTriangle, MessageCircle, FolderOpen, Package, CreditCard
 } from 'lucide-react';
 
 const allGroups = [
@@ -65,6 +66,8 @@ const allGroups = [
     headingColor: 'text-emerald-700',
     items: [
       { to: '/fees',                    icon: DollarSign,    label: 'Fee Management',      desc: 'Fee collection & receipts',                roles: ['admin','registrar','accounts','student'] },
+      { to: '/payments',                icon: CreditCard,    label: 'Online Payments',     desc: 'Payment gateway, UPI, card & net banking',  roles: ['admin','registrar','accounts','student'] },
+      { to: '/scholarships',            icon: Award,         label: 'Scholarships',        desc: 'Scholarship management & student applications', roles: 'all' },
       { to: '/admissions/enquiries',    icon: MessageSquare, label: 'Enquiry Management',  desc: 'Track prospective student enquiries',      roles: ['admin','registrar','hod'] },
       { to: '/admissions/applications', icon: Send,          label: 'Applications',        desc: 'Full admissions pipeline & offer letters', roles: ['admin','registrar','hod'] },
       { to: '/admissions',              icon: Users2,        label: 'Admission Mgmt',      desc: 'Admissions overview & admit students',     roles: ['admin','registrar','hod'] },
@@ -103,6 +106,7 @@ const allGroups = [
       { to: '/staff-attendance',  icon: ClipboardCheck,label:'Staff Attendance',    desc: 'Daily staff attendance tracking',         roles: ['admin','registrar','hod'] },
       { to: '/hr/portfolios',     icon: Star,         label: 'Staff Portfolio',     desc: 'Faculty achievements & portfolios',       roles: ['admin','hod','faculty'] },
       { to: '/biometric',         icon: Cpu,          label: 'Biometric Mgmt',      desc: 'Biometric device & punch records',        roles: ['admin','registrar'] },
+      { to: '/hr/increments',     icon: TrendingUp,   label: 'Increments & Promotions', desc: 'Salary increments, promotions & designation changes', roles: ['admin','registrar','hod'] },
     ]
   },
   {
@@ -139,6 +143,12 @@ const allGroups = [
       { to: '/events',            icon: PartyPopper, label: 'Events & Activities', desc: 'Campus events, fests & workshops', roles: 'all' },
       { to: '/transport',         icon: Bus,         label: 'Transport Mgmt',  desc: 'Bus routes, vehicles & student passes', roles: ['admin','registrar','hod','faculty','student'] },
       { to: '/sports',            icon: Trophy,      label: 'Sports & Recreation', desc: 'Teams, tournaments & facilities', roles: 'all' },
+      { to: '/canteen',           icon: UtensilsCrossed, label: 'Canteen Management', desc: 'Daily menu, meal orders & vendors', roles: 'all' },
+      { to: '/clubs',             icon: Users2,      label: 'Clubs & Societies',   desc: 'Student clubs, memberships & club events', roles: 'all' },
+      { to: '/forums',            icon: MessageCircle, label: 'Discussion Forums', desc: 'Course discussion threads & replies', roles: 'all' },
+      { to: '/portfolio',         icon: FolderOpen,  label: 'e-Portfolio',         desc: 'Student portfolio, projects & achievements', roles: 'all' },
+      { to: '/grievances',        icon: AlertTriangle, label: 'Grievance Cell',    desc: 'Student grievance submission & resolution', roles: 'all' },
+      { to: '/inventory',         icon: Package,     label: 'Inventory / Labs',    desc: 'Equipment, stationery & asset tracking', roles: ['admin','registrar','hod','accounts','faculty'] },
     ]
   },
   {

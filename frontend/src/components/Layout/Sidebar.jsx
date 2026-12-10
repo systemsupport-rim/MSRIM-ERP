@@ -14,7 +14,8 @@ import {
   UtensilsCrossed, GraduationCap as ScholarshipIcon, AlertTriangle,
   MessageCircle, Users as ClubIcon, FolderOpen, Package, TrendingUp as IncrementIcon, CreditCard,
   FileCheck, LogOut, CheckSquare, Gavel, ShieldAlert, Scale, Settings, ClipboardCheck as EligIcon,
-  Tag, Contact2, BarChart2, FileSearch
+  Tag, Contact2, BarChart2, FileSearch,
+  Stethoscope, Inbox, BarChart, CalendarRange, Radio, PenTool, GraduationCap as ReportIcon, CalendarCheck
 } from 'lucide-react';
 
 const mainItems = [
@@ -542,6 +543,71 @@ const moduleNavMap = [
     back: '/admin-console',
     items: [
       { to: '/doc-requests', icon: FileSearch, label: 'Doc Requests' },
+    ],
+  },
+  // Phase 11 entries
+  {
+    match: ['/health-center'],
+    label: 'Health Center',
+    back: '/admin-console',
+    items: [
+      { to: '/health-center', icon: Stethoscope, label: 'Medical Center' },
+    ],
+  },
+  {
+    match: ['/messaging'],
+    label: 'Messages',
+    back: '/dashboard',
+    items: [
+      { to: '/messaging', icon: Inbox, label: 'Internal Messaging' },
+    ],
+  },
+  {
+    match: ['/faculty-workload'],
+    label: 'Faculty Workload',
+    back: '/admin-console',
+    items: [
+      { to: '/faculty-workload', icon: BarChart, label: 'Workload Management' },
+    ],
+  },
+  {
+    match: ['/meetings'],
+    label: 'Meetings & MOM',
+    back: '/admin-console',
+    items: [
+      { to: '/meetings', icon: CalendarRange, label: 'Meetings & MOM' },
+    ],
+  },
+  {
+    match: ['/comm-console'],
+    label: 'Communication',
+    back: '/admin-console',
+    items: [
+      { to: '/comm-console', icon: Radio, label: 'Communication Console' },
+    ],
+  },
+  {
+    match: ['/online-exams'],
+    label: 'Online Exams',
+    back: '/admin-console',
+    items: [
+      { to: '/online-exams', icon: PenTool, label: 'Online Exam Engine' },
+    ],
+  },
+  {
+    match: ['/report-cards'],
+    label: 'Report Cards',
+    back: '/admin-console',
+    items: [
+      { to: '/report-cards', icon: ReportIcon, label: 'Report Cards' },
+    ],
+  },
+  {
+    match: ['/academic-planner'],
+    label: 'Academic Planner',
+    back: '/admin-console',
+    items: [
+      { to: '/academic-planner', icon: CalendarCheck, label: 'Academic Calendar' },
     ],
   },
   {

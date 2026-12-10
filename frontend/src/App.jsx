@@ -101,6 +101,15 @@ import FeeWaivers from './pages/FeeWaivers/FeeWaivers';
 import IDCards from './pages/IDCards/IDCards';
 import Compliance from './pages/Compliance/Compliance';
 import DocRequests from './pages/DocRequests/DocRequests';
+// Phase 11 – Communication & Smart Services
+import HealthCenter from './pages/HealthCenter/HealthCenter';
+import Messaging from './pages/Messaging/Messaging';
+import FacultyWorkload from './pages/FacultyWorkload/FacultyWorkload';
+import Meetings from './pages/Meetings/Meetings';
+import CommConsole from './pages/CommConsole/CommConsole';
+import OnlineExams from './pages/OnlineExams/OnlineExams';
+import ReportCards from './pages/ReportCards/ReportCards';
+import AcademicPlanner from './pages/AcademicPlanner/AcademicPlanner';
 // Phase 9 – New modules
 import Canteen from './pages/Canteen/Canteen';
 import Scholarships from './pages/Scholarships/Scholarships';
@@ -250,6 +259,15 @@ function AppRoutes() {
         <Route path="/inventory" element={<ProtectedRoute roles={['admin','registrar','hod','accounts','faculty']}><Inventory /></ProtectedRoute>} />
         <Route path="/hr/increments" element={<ProtectedRoute roles={['admin','registrar','hod']}><HRIncrements /></ProtectedRoute>} />
         <Route path="/payments" element={<Payments />} />
+        {/* Phase 11 – Communication & Smart Services */}
+        <Route path="/health-center" element={<HealthCenter />} />
+        <Route path="/messaging" element={<Messaging />} />
+        <Route path="/faculty-workload" element={<ProtectedRoute roles={['admin','hod','registrar','faculty']}><FacultyWorkload /></ProtectedRoute>} />
+        <Route path="/meetings" element={<Meetings />} />
+        <Route path="/comm-console" element={<ProtectedRoute roles={['admin','registrar','hod','faculty']}><CommConsole /></ProtectedRoute>} />
+        <Route path="/online-exams" element={<OnlineExams />} />
+        <Route path="/report-cards" element={<ReportCards />} />
+        <Route path="/academic-planner" element={<AcademicPlanner />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" />} />
     </Routes>

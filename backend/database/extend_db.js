@@ -3099,6 +3099,193 @@ function seedExtendedData() {
       generated_by INTEGER REFERENCES users(id),
       created_at TEXT DEFAULT (datetime('now'))
     );
+
+    -- Phase 11: Health & Medical Center
+    CREATE TABLE IF NOT EXISTS health_records (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL UNIQUE REFERENCES users(id),
+      blood_group TEXT,
+      allergies TEXT,
+      chronic_conditions TEXT,
+      emergency_contact TEXT,
+      emergency_phone TEXT,
+      insurance_number TEXT,
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS medical_visits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      patient_id INTEGER NOT NULL REFERENCES users(id),
+      patient_type TEXT DEFAULT 'student' CHECK(patient_type IN ('student','faculty','staff')),
+      visit_date TEXT DEFAULT (date('now')),
+      symptoms TEXT,
+      diagnosis TEXT,
+      prescription TEXT,
+      doctor_name TEXT,
+      referred_to TEXT,
+      follow_up_date TEXT,
+      status TEXT DEFAULT 'completed' CHECK(status IN ('waiting','consulting','completed','referred')),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS medical_stock (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      medicine_name TEXT NOT NULL,
+      category TEXT DEFAULT 'general',
+      quantity INTEGER DEFAULT 0,
+      unit TEXT DEFAULT 'tablets',
+      expiry_date TEXT,
+      reorder_level INTEGER DEFAULT 10,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Phase 11: Internal Messaging
+    CREATE TABLE IF NOT EXISTS messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sender_id INTEGER NOT NULL REFERENCES users(id),
+      recipient_id INTEGER NOT NULL REFERENCES users(id),
+      subject TEXT,
+      body TEXT NOT NULL,
+      is_read INTEGER DEFAULT 0,
+      parent_id INTEGER REFERENCES messages(id),
+      is_deleted_sender INTEGER DEFAULT 0,
+      is_deleted_recipient INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Phase 11: Faculty Workload
+    CREATE TABLE IF NOT EXISTS faculty_workload (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      faculty_id INTEGER NOT NULL REFERENCES users(id),
+      academic_year TEXT NOT NULL,
+      semester INTEGER NOT NULL,
+      course_name TEXT NOT NULL,
+      batch TEXT,
+      hours_per_week REAL DEFAULT 0,
+      workload_type TEXT DEFAULT 'theory' CHECK(workload_type IN ('theory','lab','tutorial','project','other')),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS workload_config (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      designation TEXT NOT NULL UNIQUE,
+      max_hours_per_week INTEGER DEFAULT 16,
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Phase 11: Meetings & MOM
+    CREATE TABLE IF NOT EXISTS meetings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      committee TEXT,
+      meeting_type TEXT DEFAULT 'general' CHECK(meeting_type IN ('board','iqac','departmental','committee','general','emergency')),
+      scheduled_at TEXT NOT NULL,
+      venue TEXT,
+      agenda TEXT,
+      minutes TEXT,
+      status TEXT DEFAULT 'scheduled' CHECK(status IN ('scheduled','ongoing','completed','cancelled')),
+      organized_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS meeting_attendees (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      meeting_id INTEGER NOT NULL REFERENCES meetings(id),
+      user_id INTEGER REFERENCES users(id),
+      name TEXT,
+      designation TEXT,
+      attendance_status TEXT DEFAULT 'invited' CHECK(attendance_status IN ('invited','attended','absent','excused'))
+    );
+    CREATE TABLE IF NOT EXISTS meeting_action_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      meeting_id INTEGER NOT NULL REFERENCES meetings(id),
+      action TEXT NOT NULL,
+      assigned_to_name TEXT,
+      due_date TEXT,
+      status TEXT DEFAULT 'open' CHECK(status IN ('open','in_progress','completed','deferred')),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Phase 11: Communication Console
+    CREATE TABLE IF NOT EXISTS comm_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sent_by INTEGER REFERENCES users(id),
+      channel TEXT NOT NULL CHECK(channel IN ('sms','email','whatsapp','app_notification','notice_board')),
+      recipient_group TEXT NOT NULL,
+      subject TEXT,
+      message TEXT NOT NULL,
+      recipient_count INTEGER DEFAULT 0,
+      status TEXT DEFAULT 'sent' CHECK(status IN ('draft','sending','sent','failed')),
+      scheduled_at TEXT,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Phase 11: Online Exam Engine
+    CREATE TABLE IF NOT EXISTS question_bank (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      subject TEXT NOT NULL,
+      topic TEXT,
+      question TEXT NOT NULL,
+      option_a TEXT NOT NULL,
+      option_b TEXT NOT NULL,
+      option_c TEXT NOT NULL,
+      option_d TEXT NOT NULL,
+      correct_option TEXT NOT NULL CHECK(correct_option IN ('A','B','C','D')),
+      difficulty TEXT DEFAULT 'medium' CHECK(difficulty IN ('easy','medium','hard')),
+      marks REAL DEFAULT 1,
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS online_exams (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      subject TEXT,
+      exam_type TEXT DEFAULT 'quiz' CHECK(exam_type IN ('quiz','internal','assignment','mock','practice')),
+      duration_minutes INTEGER DEFAULT 60,
+      total_marks REAL DEFAULT 0,
+      pass_marks REAL DEFAULT 0,
+      instructions TEXT,
+      scheduled_start TEXT,
+      scheduled_end TEXT,
+      status TEXT DEFAULT 'draft' CHECK(status IN ('draft','published','ongoing','completed')),
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS online_exam_questions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      exam_id INTEGER NOT NULL REFERENCES online_exams(id),
+      question_id INTEGER REFERENCES question_bank(id),
+      display_order INTEGER DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS online_exam_attempts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      exam_id INTEGER NOT NULL REFERENCES online_exams(id),
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      started_at TEXT DEFAULT (datetime('now')),
+      submitted_at TEXT,
+      score REAL,
+      status TEXT DEFAULT 'in_progress' CHECK(status IN ('in_progress','submitted','timed_out')),
+      UNIQUE(exam_id, student_id)
+    );
+    CREATE TABLE IF NOT EXISTS online_exam_responses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      attempt_id INTEGER NOT NULL REFERENCES online_exam_attempts(id),
+      question_id INTEGER NOT NULL,
+      selected_option TEXT,
+      is_correct INTEGER DEFAULT 0,
+      UNIQUE(attempt_id, question_id)
+    );
+
+    -- Phase 11: Academic Calendar Planner
+    CREATE TABLE IF NOT EXISTS academic_plan (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      academic_year TEXT NOT NULL,
+      semester INTEGER NOT NULL,
+      event_name TEXT NOT NULL,
+      event_type TEXT DEFAULT 'general' CHECK(event_type IN ('holiday','exam','enrollment','activity','general','deadline')),
+      start_date TEXT NOT NULL,
+      end_date TEXT,
+      description TEXT,
+      is_holiday INTEGER DEFAULT 0,
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
   `);
 
   // Seed default attendance policy if none exists
@@ -3107,6 +3294,33 @@ function seedExtendedData() {
     db.prepare("INSERT INTO attendance_policy (name, min_percentage, warning_percentage, action, notify_parent, notify_student) VALUES (?,?,?,?,?,?)")
       .run('Default Policy', 75, 80, 'both', 1, 1);
     console.log('Seeded default attendance policy.');
+  }
+
+  // Seed workload config defaults
+  const wcCount = db.prepare('SELECT COUNT(*) as c FROM workload_config').get().c;
+  if (wcCount === 0) {
+    const wcs = [
+      ['Professor', 14], ['Associate Professor', 16], ['Assistant Professor', 16],
+      ['Senior Assistant Professor', 16], ['Lecturer', 18],
+    ];
+    const wStmt = db.prepare("INSERT OR IGNORE INTO workload_config (designation, max_hours_per_week) VALUES (?,?)");
+    for (const [d, h] of wcs) wStmt.run(d, h);
+    console.log('Seeded workload config.');
+  }
+
+  // Seed medical stock sample items
+  const msCount = db.prepare('SELECT COUNT(*) as c FROM medical_stock').get().c;
+  if (msCount === 0) {
+    const medicines = [
+      ['Paracetamol 500mg', 'analgesic', 200, 'tablets', 50],
+      ['ORS Sachets', 'electrolyte', 50, 'sachets', 10],
+      ['Antacid Syrup', 'gastrointestinal', 10, 'bottles', 3],
+      ['Bandages', 'first_aid', 30, 'rolls', 10],
+      ['Antiseptic Solution', 'first_aid', 5, 'bottles', 2],
+    ];
+    const mStmt = db.prepare("INSERT INTO medical_stock (medicine_name, category, quantity, unit, reorder_level) VALUES (?,?,?,?,?)");
+    for (const m of medicines) mStmt.run(...m);
+    console.log('Seeded medical stock.');
   }
 }
 

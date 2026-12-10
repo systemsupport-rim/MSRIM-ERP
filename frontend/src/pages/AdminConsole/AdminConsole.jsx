@@ -13,7 +13,8 @@ import {
   FlaskConical, TrendingUp, Mic, Building2 as Corp, Lightbulb,
   PartyPopper, Bus, Trophy,
   UtensilsCrossed, AlertTriangle, MessageCircle, FolderOpen, Package, CreditCard,
-  FileCheck, LogOut, CheckSquare, Gavel, ShieldAlert, Scale, Settings, Tag, Contact2, FileSearch
+  FileCheck, LogOut, CheckSquare, Gavel, ShieldAlert, Scale, Settings, Tag, Contact2, FileSearch,
+  Stethoscope, Inbox, BarChart, CalendarRange, Radio, PenTool, CalendarCheck, GraduationCap as ReportCardIcon
 } from 'lucide-react';
 
 const allGroups = [
@@ -223,6 +224,23 @@ const allGroups = [
       { to: '/intelligence-2036?tab=conversational', icon: MessageSquare,label: 'Ask AI (NLQ)',           desc: 'Natural language queries — ask anything about your campus',  roles: 'all' },
       { to: '/intelligence-2036?tab=skills',         icon: Lightbulb,    label: 'Skill Gap Engine',       desc: 'Industry demand vs student skills, 2036 gap analysis',       roles: ['admin','registrar','hod','placement','faculty','student'] },
       { to: '/intelligence-2036?tab=predictions',    icon: Zap,          label: 'Predictions',            desc: 'Fee defaults, placement risk, dropout risk, MOU expiry',    roles: ['admin','registrar','hod','placement','accounts'] },
+    ]
+  },
+  {
+    group: 'Communication & Smart Services',
+    color: 'bg-cyan-50 border-cyan-100',
+    iconBg: 'bg-cyan-100',
+    iconColor: 'text-cyan-600',
+    headingColor: 'text-cyan-700',
+    items: [
+      { to: '/health-center',    icon: Stethoscope,   label: 'Health Center',       desc: 'Student clinic, medical records & stock management', roles: 'all' },
+      { to: '/messaging',        icon: Inbox,         label: 'Internal Messaging',  desc: 'Secure inter-role messaging with thread replies',    roles: 'all' },
+      { to: '/faculty-workload', icon: BarChart,      label: 'Faculty Workload',    desc: 'Teaching load assignment & overload tracking',       roles: ['admin','hod','registrar','faculty'] },
+      { to: '/meetings',         icon: CalendarRange, label: 'Meetings & MOM',      desc: 'Committee meetings, agendas & minutes',              roles: 'all' },
+      { to: '/comm-console',     icon: Radio,         label: 'Communication Console', desc: 'Bulk SMS, email, WhatsApp & app notifications',    roles: ['admin','registrar','hod','faculty'] },
+      { to: '/online-exams',     icon: PenTool,       label: 'Online Exam Engine',  desc: 'MCQ question bank, timed exams & auto-scoring',      roles: 'all' },
+      { to: '/report-cards',     icon: ReportCardIcon,label: 'Report Cards',        desc: 'Student academic report with attendance & marks',    roles: 'all' },
+      { to: '/academic-planner', icon: CalendarCheck, label: 'Academic Planner',    desc: 'Holidays, exams, enrollment & key academic dates',   roles: 'all' },
     ]
   },
   {

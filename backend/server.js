@@ -169,7 +169,17 @@ app.use('/api/roles', require('./routes/roles'));
 // Vision 2036 AI Brain — Intelligence Engine
 app.use('/api/ai', require('./routes/ai_brain'));
 
-app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Date().toISOString(), name: 'MSRIM Digital Campus ERP', version: '3.3', modules: 102 }));
+// Phase 11: Communication & Smart Services
+app.use('/api/health-center', require('./routes/health_center'));
+app.use('/api/messaging', require('./routes/messaging'));
+app.use('/api/faculty-workload', require('./routes/faculty_workload'));
+app.use('/api/meetings', require('./routes/meetings'));
+app.use('/api/comm-console', require('./routes/comm_console'));
+app.use('/api/online-exams', require('./routes/online_exams'));
+app.use('/api/report-cards', require('./routes/report_cards'));
+app.use('/api/academic-planner', require('./routes/academic_planner'));
+
+app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Date().toISOString(), name: 'MSRIM Digital Campus ERP', version: '3.4', modules: 110 }));
 
 // Serve built React frontend (production mode — run BUILD-FRONTEND.bat first)
 const frontendDist = path.join(__dirname, '../frontend/dist');
@@ -186,9 +196,9 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log(`
 ╔══════════════════════════════════════════════════════╗
-║       MSRIM Digital Campus ERP v3.0 - Running        ║
+║       MSRIM Digital Campus ERP v3.4 - Running        ║
 ║       Backend: http://localhost:${PORT}                   ║
-║       Modules: 30+ | Roles: 9 | Features: 150+       ║
+║       Modules: 110 | Roles: 9 | Features: 200+       ║
 ╚══════════════════════════════════════════════════════╝
   `);
 });

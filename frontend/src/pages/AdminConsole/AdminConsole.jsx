@@ -14,7 +14,8 @@ import {
   PartyPopper, Bus, Trophy,
   UtensilsCrossed, AlertTriangle, MessageCircle, FolderOpen, Package, CreditCard,
   FileCheck, LogOut, CheckSquare, Gavel, ShieldAlert, Scale, Settings, Tag, Contact2, FileSearch,
-  Stethoscope, Inbox, BarChart, CalendarRange, Radio, PenTool, CalendarCheck, GraduationCap as ReportCardIcon
+  Stethoscope, Inbox, BarChart, CalendarRange, Radio, PenTool, CalendarCheck, GraduationCap as ReportCardIcon,
+  Banknote as PayrollIcon, Star as AppraisalIcon, Package as AssetIcon, UserCheck as VisitorIcon
 } from 'lucide-react';
 
 const allGroups = [
@@ -224,6 +225,19 @@ const allGroups = [
       { to: '/intelligence-2036?tab=conversational', icon: MessageSquare,label: 'Ask AI (NLQ)',           desc: 'Natural language queries — ask anything about your campus',  roles: 'all' },
       { to: '/intelligence-2036?tab=skills',         icon: Lightbulb,    label: 'Skill Gap Engine',       desc: 'Industry demand vs student skills, 2036 gap analysis',       roles: ['admin','registrar','hod','placement','faculty','student'] },
       { to: '/intelligence-2036?tab=predictions',    icon: Zap,          label: 'Predictions',            desc: 'Fee defaults, placement risk, dropout risk, MOU expiry',    roles: ['admin','registrar','hod','placement','accounts'] },
+    ]
+  },
+  {
+    group: 'HR & Payroll Suite',
+    color: 'bg-emerald-50 border-emerald-100',
+    iconBg: 'bg-emerald-100',
+    iconColor: 'text-emerald-600',
+    headingColor: 'text-emerald-700',
+    items: [
+      { to: '/payroll',   icon: PayrollIcon,   label: 'Payroll & Pay Slips',   desc: 'Monthly salary runs with PF, ESI, PT & TDS; printable pay slips', roles: ['admin','accounts','registrar','faculty','hod','staff'] },
+      { to: '/appraisal', icon: AppraisalIcon, label: 'Faculty Appraisal',     desc: '360° annual performance review — self, HOD & student ratings',    roles: ['admin','registrar','hod','faculty'] },
+      { to: '/assets',    icon: AssetIcon,     label: 'Asset Management',      desc: 'Asset register, depreciation, maintenance log & QR codes',         roles: ['admin','registrar','hod','faculty'] },
+      { to: '/visitors',  icon: VisitorIcon,   label: 'Visitor Management',    desc: 'Walk-in register, digital badges, check-in/out & pre-registration', roles: 'all' },
     ]
   },
   {

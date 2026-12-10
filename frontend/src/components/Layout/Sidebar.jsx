@@ -15,7 +15,8 @@ import {
   MessageCircle, Users as ClubIcon, FolderOpen, Package, TrendingUp as IncrementIcon, CreditCard,
   FileCheck, LogOut, CheckSquare, Gavel, ShieldAlert, Scale, Settings, ClipboardCheck as EligIcon,
   Tag, Contact2, BarChart2, FileSearch,
-  Stethoscope, Inbox, BarChart, CalendarRange, Radio, PenTool, GraduationCap as ReportIcon, CalendarCheck
+  Stethoscope, Inbox, BarChart, CalendarRange, Radio, PenTool, GraduationCap as ReportIcon, CalendarCheck,
+  Banknote as PayrollIcon, Star as AppraisalIcon, Package as AssetIcon, UserCheck as VisitorIcon
 } from 'lucide-react';
 
 const mainItems = [
@@ -544,6 +545,31 @@ const moduleNavMap = [
     items: [
       { to: '/doc-requests', icon: FileSearch, label: 'Doc Requests' },
     ],
+  },
+  // Phase 12 entries
+  {
+    match: ['/payroll'],
+    label: 'Payroll',
+    back: '/admin-console',
+    items: [{ to: '/payroll', icon: PayrollIcon, label: 'Payroll & Pay Slips' }],
+  },
+  {
+    match: ['/appraisal'],
+    label: 'Appraisal',
+    back: '/admin-console',
+    items: [{ to: '/appraisal', icon: AppraisalIcon, label: 'Faculty Appraisal' }],
+  },
+  {
+    match: ['/assets'],
+    label: 'Assets',
+    back: '/admin-console',
+    items: [{ to: '/assets', icon: AssetIcon, label: 'Asset Register' }],
+  },
+  {
+    match: ['/visitors'],
+    label: 'Visitors',
+    back: '/admin-console',
+    items: [{ to: '/visitors', icon: VisitorIcon, label: 'Visitor Management' }],
   },
   // Phase 11 entries
   {

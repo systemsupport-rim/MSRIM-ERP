@@ -101,6 +101,11 @@ import FeeWaivers from './pages/FeeWaivers/FeeWaivers';
 import IDCards from './pages/IDCards/IDCards';
 import Compliance from './pages/Compliance/Compliance';
 import DocRequests from './pages/DocRequests/DocRequests';
+// Phase 12 – HR & Payroll Suite
+import Payroll from './pages/Payroll/Payroll';
+import Appraisal from './pages/Appraisal/Appraisal';
+import Assets from './pages/Assets/Assets';
+import Visitors from './pages/Visitors/Visitors';
 // Phase 11 – Communication & Smart Services
 import HealthCenter from './pages/HealthCenter/HealthCenter';
 import Messaging from './pages/Messaging/Messaging';
@@ -268,6 +273,11 @@ function AppRoutes() {
         <Route path="/online-exams" element={<OnlineExams />} />
         <Route path="/report-cards" element={<ReportCards />} />
         <Route path="/academic-planner" element={<AcademicPlanner />} />
+        {/* Phase 12 – HR & Payroll Suite */}
+        <Route path="/payroll" element={<ProtectedRoute roles={['admin','accounts','registrar','faculty','hod','staff']}><Payroll /></ProtectedRoute>} />
+        <Route path="/appraisal" element={<ProtectedRoute roles={['admin','registrar','hod','faculty']}><Appraisal /></ProtectedRoute>} />
+        <Route path="/assets" element={<ProtectedRoute roles={['admin','registrar','hod','faculty']}><Assets /></ProtectedRoute>} />
+        <Route path="/visitors" element={<Visitors />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" />} />
     </Routes>

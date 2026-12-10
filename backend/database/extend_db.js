@@ -3322,6 +3322,231 @@ function seedExtendedData() {
     for (const m of medicines) mStmt.run(...m);
     console.log('Seeded medical stock.');
   }
+
+  // ── Phase 12: HR & Payroll Suite ────────────────────────────────────────
+  db.exec(`
+    -- Payroll: designation-level salary structure templates
+    CREATE TABLE IF NOT EXISTS salary_structures (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      designation TEXT NOT NULL UNIQUE,
+      basic REAL DEFAULT 0,
+      hra_pct REAL DEFAULT 40,
+      da REAL DEFAULT 0,
+      ta REAL DEFAULT 1600,
+      medical_allowance REAL DEFAULT 1250,
+      special_allowance REAL DEFAULT 0,
+      pf_applicable INTEGER DEFAULT 1,
+      esi_applicable INTEGER DEFAULT 0,
+      is_active INTEGER DEFAULT 1,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Payroll: monthly batch run header
+    CREATE TABLE IF NOT EXISTS payroll_runs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      run_month INTEGER NOT NULL CHECK(run_month BETWEEN 1 AND 12),
+      run_year INTEGER NOT NULL,
+      status TEXT DEFAULT 'draft' CHECK(status IN ('draft','processing','processed','approved','paid')),
+      total_gross REAL DEFAULT 0,
+      total_deductions REAL DEFAULT 0,
+      total_net REAL DEFAULT 0,
+      total_employees INTEGER DEFAULT 0,
+      processed_by INTEGER REFERENCES users(id),
+      approved_by INTEGER REFERENCES users(id),
+      processed_at TEXT,
+      approved_at TEXT,
+      paid_at TEXT,
+      notes TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(run_month, run_year)
+    );
+
+    -- Payroll: individual employee pay entry
+    CREATE TABLE IF NOT EXISTS payroll_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      run_id INTEGER NOT NULL REFERENCES payroll_runs(id),
+      employee_id INTEGER NOT NULL REFERENCES users(id),
+      designation TEXT,
+      days_in_month INTEGER DEFAULT 26,
+      days_worked INTEGER DEFAULT 26,
+      leave_days INTEGER DEFAULT 0,
+      basic REAL DEFAULT 0,
+      hra REAL DEFAULT 0,
+      da REAL DEFAULT 0,
+      ta REAL DEFAULT 0,
+      medical_allowance REAL DEFAULT 0,
+      special_allowance REAL DEFAULT 0,
+      other_earnings REAL DEFAULT 0,
+      gross_salary REAL DEFAULT 0,
+      pf_employee REAL DEFAULT 0,
+      esi_employee REAL DEFAULT 0,
+      professional_tax REAL DEFAULT 0,
+      tds REAL DEFAULT 0,
+      advance_deduction REAL DEFAULT 0,
+      other_deductions REAL DEFAULT 0,
+      total_deductions REAL DEFAULT 0,
+      net_salary REAL DEFAULT 0,
+      bank_account TEXT,
+      remarks TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(run_id, employee_id)
+    );
+
+    -- Appraisal: annual performance review cycles
+    CREATE TABLE IF NOT EXISTS appraisal_cycles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      academic_year TEXT NOT NULL,
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      self_deadline TEXT,
+      hod_deadline TEXT,
+      status TEXT DEFAULT 'draft' CHECK(status IN ('draft','open','hod_review','closed')),
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Appraisal: per-faculty appraisal record
+    CREATE TABLE IF NOT EXISTS appraisals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      cycle_id INTEGER NOT NULL REFERENCES appraisal_cycles(id),
+      faculty_id INTEGER NOT NULL REFERENCES users(id),
+      self_score REAL,
+      hod_score REAL,
+      student_avg_score REAL,
+      final_score REAL,
+      grade TEXT,
+      status TEXT DEFAULT 'pending' CHECK(status IN ('pending','self_submitted','hod_reviewed','completed')),
+      self_remarks TEXT,
+      hod_remarks TEXT,
+      submitted_at TEXT,
+      reviewed_at TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(cycle_id, faculty_id)
+    );
+
+    -- Appraisal: scoring criteria
+    CREATE TABLE IF NOT EXISTS appraisal_criteria (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      category TEXT NOT NULL CHECK(category IN ('teaching','research','service','administration')),
+      criterion TEXT NOT NULL,
+      max_score INTEGER DEFAULT 10,
+      weight REAL DEFAULT 1.0,
+      is_active INTEGER DEFAULT 1
+    );
+
+    -- Appraisal: individual criterion scores
+    CREATE TABLE IF NOT EXISTS appraisal_scores (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      appraisal_id INTEGER NOT NULL REFERENCES appraisals(id),
+      criteria_id INTEGER NOT NULL REFERENCES appraisal_criteria(id),
+      scorer_type TEXT NOT NULL CHECK(scorer_type IN ('self','hod','student')),
+      scorer_id INTEGER REFERENCES users(id),
+      score REAL,
+      comments TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(appraisal_id, criteria_id, scorer_type)
+    );
+
+    -- Asset Management: asset register
+    CREATE TABLE IF NOT EXISTS assets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      asset_code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('it_equipment','furniture','lab_equipment','vehicle','office_equipment','electrical','building_fixture','other')),
+      sub_category TEXT,
+      department TEXT,
+      location TEXT,
+      purchase_date TEXT,
+      purchase_cost REAL,
+      current_value REAL,
+      vendor TEXT,
+      invoice_number TEXT,
+      warranty_expiry TEXT,
+      useful_life_years INTEGER DEFAULT 5,
+      status TEXT DEFAULT 'active' CHECK(status IN ('active','under_maintenance','disposed','lost','transferred')),
+      assigned_to INTEGER REFERENCES users(id),
+      serial_number TEXT,
+      notes TEXT,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Asset: maintenance log
+    CREATE TABLE IF NOT EXISTS asset_maintenance (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      asset_id INTEGER NOT NULL REFERENCES assets(id),
+      maintenance_type TEXT DEFAULT 'repair' CHECK(maintenance_type IN ('repair','service','calibration','inspection','replacement')),
+      reported_by INTEGER REFERENCES users(id),
+      description TEXT,
+      scheduled_date TEXT,
+      completed_date TEXT,
+      cost REAL,
+      vendor TEXT,
+      status TEXT DEFAULT 'pending' CHECK(status IN ('pending','in_progress','completed','cancelled')),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Visitor Management
+    CREATE TABLE IF NOT EXISTS visitors (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      visitor_name TEXT NOT NULL,
+      mobile TEXT NOT NULL,
+      organization TEXT,
+      purpose TEXT NOT NULL,
+      host_id INTEGER REFERENCES users(id),
+      host_name TEXT,
+      host_department TEXT,
+      vehicle_number TEXT,
+      badge_number TEXT UNIQUE,
+      id_type TEXT CHECK(id_type IN ('aadhaar','pan','passport','voter_id','driving_license','other')),
+      id_number TEXT,
+      check_in TEXT DEFAULT (datetime('now')),
+      check_out TEXT,
+      expected_date TEXT,
+      status TEXT DEFAULT 'checked_in' CHECK(status IN ('checked_in','checked_out','expected','cancelled')),
+      remarks TEXT,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+  `);
+
+  // Seed salary structures for B-school designations
+  const ssCount = db.prepare('SELECT COUNT(*) as c FROM salary_structures').get().c;
+  if (ssCount === 0) {
+    const structures = [
+      ['Professor',              150000, 40, 7000, 1600, 1250, 15000, 1, 0],
+      ['Associate Professor',    100000, 40, 5000, 1600, 1250, 10000, 1, 0],
+      ['Assistant Professor',     60000, 40, 3000, 1600, 1250,  5000, 1, 0],
+      ['Senior Assistant Professor', 70000, 40, 4000, 1600, 1250, 7000, 1, 0],
+      ['Lecturer',               40000, 40, 2000, 1600, 1250,  3000, 1, 1],
+      ['Administrative Officer', 50000, 40, 2500, 1600, 1250,  4000, 1, 0],
+      ['Office Assistant',       20000, 40, 1000, 1600, 1250,  1500, 1, 1],
+    ];
+    const ssStmt = db.prepare("INSERT OR IGNORE INTO salary_structures (designation,basic,hra_pct,da,ta,medical_allowance,special_allowance,pf_applicable,esi_applicable) VALUES (?,?,?,?,?,?,?,?,?)");
+    for (const s of structures) ssStmt.run(...s);
+    console.log('Seeded salary structures.');
+  }
+
+  // Seed appraisal criteria
+  const acCount = db.prepare('SELECT COUNT(*) as c FROM appraisal_criteria').get().c;
+  if (acCount === 0) {
+    const criteria = [
+      ['teaching',      'Course Delivery & Pedagogy',              10, 1.5],
+      ['teaching',      'Syllabus Coverage & Completion',           10, 1.0],
+      ['teaching',      'Student Feedback Average',                 10, 1.5],
+      ['teaching',      'Assessment Quality & Fairness',            10, 1.0],
+      ['research',      'Publications (Journals / Conferences)',    10, 1.5],
+      ['research',      'Research Projects / Grants',               10, 1.0],
+      ['research',      'Patents / Book Chapters',                  10, 0.5],
+      ['service',       'Institute Committees & Activities',        10, 1.0],
+      ['service',       'Industry Connect & Consultancy',           10, 1.0],
+      ['service',       'Mentoring & Student Support',              10, 1.0],
+      ['administration','Attendance & Punctuality',                 10, 1.0],
+      ['administration','Administrative Responsibilities',          10, 0.5],
+    ];
+    const acStmt = db.prepare("INSERT INTO appraisal_criteria (category,criterion,max_score,weight) VALUES (?,?,?,?)");
+    for (const c of criteria) acStmt.run(...c);
+    console.log('Seeded appraisal criteria.');
+  }
 }
 
 module.exports = { extendDatabase };

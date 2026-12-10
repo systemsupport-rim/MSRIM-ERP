@@ -179,7 +179,13 @@ app.use('/api/online-exams', require('./routes/online_exams'));
 app.use('/api/report-cards', require('./routes/report_cards'));
 app.use('/api/academic-planner', require('./routes/academic_planner'));
 
-app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Date().toISOString(), name: 'MSRIM Digital Campus ERP', version: '3.4', modules: 110 }));
+// Phase 12: HR & Payroll Suite
+app.use('/api/payroll', require('./routes/payroll'));
+app.use('/api/appraisal', require('./routes/appraisal'));
+app.use('/api/assets', require('./routes/assets'));
+app.use('/api/visitors', require('./routes/visitors'));
+
+app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Date().toISOString(), name: 'MSRIM Digital Campus ERP', version: '3.5', modules: 114 }));
 
 // Serve built React frontend (production mode — run BUILD-FRONTEND.bat first)
 const frontendDist = path.join(__dirname, '../frontend/dist');
@@ -196,9 +202,9 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log(`
 ╔══════════════════════════════════════════════════════╗
-║       MSRIM Digital Campus ERP v3.4 - Running        ║
+║       MSRIM Digital Campus ERP v3.5 - Running        ║
 ║       Backend: http://localhost:${PORT}                   ║
-║       Modules: 110 | Roles: 9 | Features: 200+       ║
+║       Modules: 114 | Roles: 9 | Features: 200+       ║
 ╚══════════════════════════════════════════════════════╝
   `);
 });

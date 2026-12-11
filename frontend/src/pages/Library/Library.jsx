@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Search, Plus, BookOpen, ArrowDownToLine, ArrowUpFromLine, X, Trash2 } from 'lucide-react';
+import { Search, Plus, BookOpen, ArrowDownToLine, ArrowUpFromLine, X, Trash2, Pencil } from 'lucide-react';
 
 export default function Library() {
   const { user } = useAuth();
@@ -14,6 +14,7 @@ export default function Library() {
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
   const [showIssue, setShowIssue] = useState(null);
+  const [editItem, setEditItem] = useState(null);
 
   useEffect(() => { fetchData(); }, [search, tab]);
 
@@ -102,6 +103,7 @@ export default function Library() {
                               className="btn-primary py-1 px-2.5 text-xs disabled:opacity-50">
                               <ArrowDownToLine className="w-3 h-3" /> Issue
                             </button>
+                            <button onClick={() => setEditItem(b)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit"><Pencil className="w-4 h-4"/></button>
                             <button onClick={async () => {
                               if (!window.confirm(`Remove "${b.title}" from catalog?`)) return;
                               try { await api.delete(`/library/books/${b.id}`); toast.success('Book removed'); fetchData(); }
@@ -163,6 +165,75 @@ export default function Library() {
 
       {showAdd && <AddBookModal onClose={() => { setShowAdd(false); fetchData(); }} />}
       {showIssue && <IssueBookModal book={showIssue} onClose={() => { setShowIssue(null); fetchData(); }} />}
+      {editItem && <EditBookModal book={editItem} onClose={() => { setEditItem(null); fetchData(); }} />}
+    </div>
+  );
+}
+
+function EditBookModal({ book, onClose }) {
+  const [form, setForm] = useState({
+    title: book.title || '', author: book.author || '', publisher: book.publisher || '',
+    year: book.year || '', category: book.category || 'Management',
+    total_copies: book.total_copies || '', price: book.price || '', location: book.location || ''
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try { await api.put(`/library/books/${book.id}`, form); toast.success('Book updated!'); onClose(); }
+    catch (err) { toast.error(err.response?.data?.error || 'Failed'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Edit Book</h2>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-2 gap-4">
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Title *</label>
+            <input required value={form.title} onChange={e => set('title', e.target.value)} className="input-field" />
+          </div>
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Author</label>
+            <input value={form.author} onChange={e => set('author', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Publisher</label>
+            <input value={form.publisher} onChange={e => set('publisher', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Year</label>
+            <input type="number" value={form.year} onChange={e => set('year', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Category</label>
+            <select value={form.category} onChange={e => set('category', e.target.value)} className="select-field">
+              {['Management','Finance','Marketing','HR','Operations','Strategy','Economics','Others'].map(c => <option key={c}>{c}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Total Copies</label>
+            <input type="number" value={form.total_copies} onChange={e => set('total_copies', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Price (₹)</label>
+            <input type="number" value={form.price} onChange={e => set('price', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Location</label>
+            <input value={form.location} onChange={e => set('location', e.target.value)} className="input-field" placeholder="Shelf / Rack" />
+          </div>
+          <div className="col-span-2 flex justify-end gap-3">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Saving…' : 'Save Changes'}</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

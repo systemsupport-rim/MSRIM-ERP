@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Plus, FileText, TrendingUp, X, Save } from 'lucide-react';
+import { Plus, FileText, TrendingUp, X, Save, Pencil, Trash2 } from 'lucide-react';
 
 export default function Examinations() {
   const { user } = useAuth();
@@ -11,6 +11,18 @@ export default function Examinations() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('exams');
   const [showAdd, setShowAdd] = useState(false);
+  const [editItem, setEditItem] = useState(null);
+
+  const canManage = ['admin','registrar','faculty','hod'].includes(user.role);
+
+  async function handleDelete(id, name) {
+    if (!confirm(`Delete exam "${name}"?`)) return;
+    try {
+      await api.delete(`/examinations/${id}`);
+      toast.success('Exam deleted.');
+      setExams(prev => prev.filter(e => e.id !== id));
+    } catch (e) { toast.error(e.response?.data?.error || 'Failed'); }
+  }
 
   useEffect(() => {
     Promise.all([api.get('/examinations'), api.get('/examinations/results')])
@@ -48,6 +60,7 @@ export default function Examinations() {
                 <th className="table-th">Exam Name</th><th className="table-th">Type</th>
                 <th className="table-th">Course</th><th className="table-th">Date</th>
                 <th className="table-th">Time</th><th className="table-th">Marks</th><th className="table-th">Room</th>
+                {canManage && <th className="table-th">Actions</th>}
               </tr></thead>
               <tbody className="divide-y divide-gray-50">
                 {loading ? <tr><td colSpan={7} className="table-td text-center py-8"><div className="w-6 h-6 border-2 border-msrim-blue border-t-transparent rounded-full animate-spin mx-auto" /></td></tr>

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Bus, Plus, X, MapPin, Clock, Users } from 'lucide-react';
+import { Bus, Plus, X, MapPin, Clock, Users, Pencil, Trash2 } from 'lucide-react';
 
 export default function Transport() {
   const { user } = useAuth();
@@ -12,6 +12,7 @@ export default function Transport() {
   const [passes, setPasses] = useState([]);
   const [stats, setStats] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [editItem, setEditItem] = useState(null);
 
   const canManage = ['admin', 'registrar'].includes(user.role);
 
@@ -27,6 +28,15 @@ export default function Transport() {
       ]);
       setRoutes(r.data); setVehicles(v.data); setPasses(p.data); setStats(s.data);
     } catch { /* empty state */ }
+  }
+
+  async function handleDelete(type, id, name) {
+    if (!confirm(`Delete "${name}"?`)) return;
+    try {
+      await api.delete(`/transport/${type}/${id}`);
+      toast.success('Deleted successfully.');
+      loadAll();
+    } catch (e) { toast.error(e.response?.data?.error || 'Failed'); }
   }
 
   return (
@@ -90,6 +100,12 @@ export default function Transport() {
                   {r.vehicle_number && <p>Bus: {r.vehicle_number}</p>}
                   <p className="text-blue-600 font-medium">{r.passenger_count} passengers</p>
                 </div>
+                {canManage && (
+                  <div className="flex gap-1 pt-2 border-t border-gray-100">
+                    <button onClick={() => setEditItem({ type: 'route', data: r })} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit"><Pencil className="w-4 h-4"/></button>
+                    <button onClick={() => handleDelete('routes', r.id, r.route_name)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg" title="Delete"><Trash2 className="w-4 h-4"/></button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -106,6 +122,7 @@ export default function Transport() {
                 <tr>
                   <th className="table-th">Vehicle No.</th><th className="table-th">Type</th><th className="table-th">Model</th>
                   <th className="table-th">Capacity</th><th className="table-th">Insurance Expiry</th><th className="table-th">Status</th>
+                  {canManage && <th className="table-th">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -117,6 +134,14 @@ export default function Transport() {
                     <td className="table-td">{v.capacity || '—'}</td>
                     <td className="table-td">{v.insurance_expiry || '—'}</td>
                     <td className="table-td"><span className={v.status === 'active' ? 'badge-green' : 'badge-red'}>{v.status}</span></td>
+                    {canManage && (
+                      <td className="table-td">
+                        <div className="flex items-center gap-1">
+                          <button onClick={() => setEditItem({ type: 'vehicle', data: v })} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit"><Pencil className="w-4 h-4"/></button>
+                          <button onClick={() => handleDelete('vehicles', v.id, v.vehicle_number)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg" title="Delete"><Trash2 className="w-4 h-4"/></button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -135,6 +160,7 @@ export default function Transport() {
                 <tr>
                   <th className="table-th">Pass No.</th><th className="table-th">Student</th><th className="table-th">Route</th>
                   <th className="table-th">Valid From</th><th className="table-th">Valid To</th><th className="table-th">Status</th>
+                  {canManage && <th className="table-th">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -146,6 +172,14 @@ export default function Transport() {
                     <td className="table-td">{p.valid_from || '—'}</td>
                     <td className="table-td">{p.valid_to || '—'}</td>
                     <td className="table-td"><span className={p.status === 'active' ? 'badge-green' : 'badge-gray'}>{p.status}</span></td>
+                    {canManage && (
+                      <td className="table-td">
+                        <div className="flex items-center gap-1">
+                          <button onClick={() => setEditItem({ type: 'pass', data: p })} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit"><Pencil className="w-4 h-4"/></button>
+                          <button onClick={() => handleDelete('passes', p.id, p.pass_number)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg" title="Delete"><Trash2 className="w-4 h-4"/></button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -159,6 +193,9 @@ export default function Transport() {
         tab === 'vehicles' ? <AddVehicleModal onClose={() => { setShowAdd(false); loadAll(); }} /> :
         <AddPassModal routes={routes} onClose={() => { setShowAdd(false); loadAll(); }} />
       )}
+      {editItem && editItem.type === 'route' && <EditRouteModal route={editItem.data} onClose={() => { setEditItem(null); loadAll(); }} />}
+      {editItem && editItem.type === 'vehicle' && <EditVehicleModal vehicle={editItem.data} onClose={() => { setEditItem(null); loadAll(); }} />}
+      {editItem && editItem.type === 'pass' && <EditPassModal pass={editItem.data} onClose={() => { setEditItem(null); loadAll(); }} />}
     </div>
   );
 }
@@ -169,6 +206,104 @@ function EmptyState({ icon: Icon, label, onAdd }) {
       <Icon className="w-12 h-12 mx-auto mb-3 opacity-30" />
       <p>{label}</p>
       {onAdd && <button className="btn-primary mt-4" onClick={onAdd}>Add Now</button>}
+    </div>
+  );
+}
+
+function EditRouteModal({ route, onClose }) {
+  const [form, setForm] = useState({ route_name: route.route_name || '', route_number: route.route_number || '', start_point: route.start_point || '', end_point: route.end_point || '', departure_time: route.departure_time || '', arrival_time: route.arrival_time || '', driver_name: route.driver_name || '', driver_contact: route.driver_contact || '', status: route.status || 'active' });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try { await api.put(`/transport/routes/${route.id}`, form); toast.success('Route updated.'); onClose(); }
+    catch (err) { toast.error(err.response?.data?.error || 'Failed'); } finally { setLoading(false); }
+  }
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg">
+        <div className="flex items-center justify-between p-6 border-b"><h2 className="font-bold text-xl">Edit Bus Route</h2><button onClick={onClose}><X className="w-5 h-5" /></button></div>
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-2 gap-4">
+          <div className="col-span-2"><label className="block text-sm font-medium mb-1">Route Name *</label><input required value={form.route_name} onChange={e=>set('route_name',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">Route Number</label><input value={form.route_number} onChange={e=>set('route_number',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">Status</label>
+            <select value={form.status} onChange={e=>set('status',e.target.value)} className="select-field">
+              {['active','inactive'].map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+          <div><label className="block text-sm font-medium mb-1">Start Point</label><input value={form.start_point} onChange={e=>set('start_point',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">End Point</label><input value={form.end_point} onChange={e=>set('end_point',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">Departure Time</label><input type="time" value={form.departure_time} onChange={e=>set('departure_time',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">Arrival Time</label><input type="time" value={form.arrival_time} onChange={e=>set('arrival_time',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">Driver Name</label><input value={form.driver_name} onChange={e=>set('driver_name',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">Driver Contact</label><input value={form.driver_contact} onChange={e=>set('driver_contact',e.target.value)} className="input-field" /></div>
+          <div className="col-span-2 flex justify-end gap-3"><button type="button" onClick={onClose} className="btn-secondary">Cancel</button><button type="submit" disabled={loading} className="btn-primary">{loading?'Saving…':'Save Changes'}</button></div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function EditVehicleModal({ vehicle, onClose }) {
+  const [form, setForm] = useState({ vehicle_number: vehicle.vehicle_number || '', vehicle_type: vehicle.vehicle_type || 'bus', capacity: vehicle.capacity || '', model: vehicle.model || '', insurance_expiry: vehicle.insurance_expiry || '', fitness_expiry: vehicle.fitness_expiry || '', status: vehicle.status || 'active' });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try { await api.put(`/transport/vehicles/${vehicle.id}`, form); toast.success('Vehicle updated.'); onClose(); }
+    catch (err) { toast.error(err.response?.data?.error || 'Failed'); } finally { setLoading(false); }
+  }
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-md">
+        <div className="flex items-center justify-between p-6 border-b"><h2 className="font-bold text-xl">Edit Vehicle</h2><button onClick={onClose}><X className="w-5 h-5" /></button></div>
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-2 gap-4">
+          <div className="col-span-2"><label className="block text-sm font-medium mb-1">Vehicle Number *</label><input required value={form.vehicle_number} onChange={e=>set('vehicle_number',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">Type</label>
+            <select value={form.vehicle_type} onChange={e=>set('vehicle_type',e.target.value)} className="select-field">
+              {['bus','minibus','van','car'].map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </div>
+          <div><label className="block text-sm font-medium mb-1">Capacity</label><input type="number" value={form.capacity} onChange={e=>set('capacity',e.target.value)} className="input-field" /></div>
+          <div className="col-span-2"><label className="block text-sm font-medium mb-1">Model</label><input value={form.model} onChange={e=>set('model',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">Insurance Expiry</label><input type="date" value={form.insurance_expiry} onChange={e=>set('insurance_expiry',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">Fitness Expiry</label><input type="date" value={form.fitness_expiry} onChange={e=>set('fitness_expiry',e.target.value)} className="input-field" /></div>
+          <div className="col-span-2"><label className="block text-sm font-medium mb-1">Status</label>
+            <select value={form.status} onChange={e=>set('status',e.target.value)} className="select-field">
+              {['active','inactive','maintenance'].map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+          <div className="col-span-2 flex justify-end gap-3"><button type="button" onClick={onClose} className="btn-secondary">Cancel</button><button type="submit" disabled={loading} className="btn-primary">{loading?'Saving…':'Save Changes'}</button></div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function EditPassModal({ pass, onClose }) {
+  const [form, setForm] = useState({ valid_from: pass.valid_from || '', valid_to: pass.valid_to || '', status: pass.status || 'active' });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try { await api.put(`/transport/passes/${pass.id}`, form); toast.success('Pass updated.'); onClose(); }
+    catch (err) { toast.error(err.response?.data?.error || 'Failed'); } finally { setLoading(false); }
+  }
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-sm">
+        <div className="flex items-center justify-between p-6 border-b"><h2 className="font-bold text-xl">Edit Pass</h2><button onClick={onClose}><X className="w-5 h-5" /></button></div>
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-2 gap-4">
+          <div><label className="block text-sm font-medium mb-1">Valid From</label><input type="date" value={form.valid_from} onChange={e=>set('valid_from',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">Valid To</label><input type="date" value={form.valid_to} onChange={e=>set('valid_to',e.target.value)} className="input-field" /></div>
+          <div className="col-span-2"><label className="block text-sm font-medium mb-1">Status</label>
+            <select value={form.status} onChange={e=>set('status',e.target.value)} className="select-field">
+              {['active','expired','cancelled'].map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+          <div className="col-span-2 flex justify-end gap-3"><button type="button" onClick={onClose} className="btn-secondary">Cancel</button><button type="submit" disabled={loading} className="btn-primary">{loading?'Saving…':'Save Changes'}</button></div>
+        </form>
+      </div>
     </div>
   );
 }

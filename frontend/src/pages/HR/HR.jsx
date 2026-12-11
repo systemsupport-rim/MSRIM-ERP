@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Users, Plus, CheckCircle, X, Award, Calendar, Clock } from 'lucide-react';
+import { Users, Plus, CheckCircle, X, Award, Calendar, Clock, Pencil } from 'lucide-react';
 
 export default function HR({ defaultTab = 'attendance' }) {
   const { user } = useAuth();
@@ -13,6 +13,8 @@ export default function HR({ defaultTab = 'attendance' }) {
   const [stats, setStats] = useState(null);
   const [showLeave, setShowLeave] = useState(false);
   const [showPortfolio, setShowPortfolio] = useState(false);
+  const [editLeave, setEditLeave] = useState(null);
+  const [editPortfolio, setEditPortfolio] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => { fetchData(); }, [tab]);

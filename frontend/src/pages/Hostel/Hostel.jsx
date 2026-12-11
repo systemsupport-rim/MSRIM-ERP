@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { BedDouble, Plus, X } from 'lucide-react';
+import { BedDouble, Plus, X, Pencil } from 'lucide-react';
 
 export default function Hostel() {
   const { user } = useAuth();
@@ -11,6 +11,7 @@ export default function Hostel() {
   const [stats, setStats] = useState(null);
   const [tab, setTab] = useState('rooms');
   const [showAllocate, setShowAllocate] = useState(false);
+  const [editRoom, setEditRoom] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -21,6 +22,11 @@ export default function Hostel() {
   async function handleVacate(id) {
     try { await api.put(`/hostel/allocations/${id}/vacate`); toast.success('Room vacated'); const res = await api.get('/hostel/allocations'); setAllocations(res.data); }
     catch(err) { toast.error(err.response?.data?.error||'Failed'); }
+  }
+
+  async function reloadAll() {
+    const [r, a, s] = await Promise.all([api.get('/hostel/rooms'), api.get('/hostel/allocations'), api.get('/hostel/stats')]);
+    setRooms(r.data); setAllocations(a.data); setStats(s.data);
   }
 
   const canManage = ['admin','registrar'].includes(user.role);
@@ -72,9 +78,16 @@ export default function Hostel() {
                   <h3 className="font-bold">Room {r.room_number}</h3>
                   <p className="text-gray-500 text-sm">Block {r.block} · Floor {r.floor}</p>
                 </div>
-                <span className={`badge-${r.current_occupancy >= r.capacity ? 'red' : r.current_occupancy > 0 ? 'yellow' : 'green'}`}>
-                  {r.current_occupancy >= r.capacity ? 'Full' : r.current_occupancy > 0 ? 'Partial' : 'Available'}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className={`badge-${r.current_occupancy >= r.capacity ? 'red' : r.current_occupancy > 0 ? 'yellow' : 'green'}`}>
+                    {r.current_occupancy >= r.capacity ? 'Full' : r.current_occupancy > 0 ? 'Partial' : 'Available'}
+                  </span>
+                  {canManage && (
+                    <button onClick={() => setEditRoom(r)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit">
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-gray-500 capitalize">{r.type} room</span>
@@ -117,7 +130,63 @@ export default function Hostel() {
         </div>
       )}
 
-      {showAllocate && <AllocateRoomModal rooms={rooms.filter(r => r.current_occupancy < r.capacity)} onClose={() => { setShowAllocate(false); Promise.all([api.get('/hostel/rooms'),api.get('/hostel/allocations'),api.get('/hostel/stats')]).then(([r,a,s]) => { setRooms(r.data); setAllocations(a.data); setStats(s.data); }); }} />}
+      {showAllocate && <AllocateRoomModal rooms={rooms.filter(r => r.current_occupancy < r.capacity)} onClose={() => { setShowAllocate(false); reloadAll(); }} />}
+      {editRoom && <EditRoomModal room={editRoom} onClose={() => { setEditRoom(null); reloadAll(); }} />}
+    </div>
+  );
+}
+
+function EditRoomModal({ room, onClose }) {
+  const [form, setForm] = useState({
+    room_number: room.room_number || '',
+    block: room.block || '',
+    floor: room.floor || 1,
+    capacity: room.capacity || 2,
+    type: room.type || 'double',
+    monthly_rent: room.monthly_rent || 5000,
+    amenities: room.amenities || '',
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try {
+      await api.put(`/hostel/rooms/${room.id}`, form);
+      toast.success('Room updated!'); onClose();
+    } catch(err) { toast.error(err.response?.data?.error || 'Failed'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-md">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Edit Room {room.room_number}</h2>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div><label className="block text-sm font-medium mb-1">Room Number *</label><input required value={form.room_number} onChange={e => set('room_number', e.target.value)} className="input-field" /></div>
+            <div><label className="block text-sm font-medium mb-1">Block *</label><input required value={form.block} onChange={e => set('block', e.target.value)} className="input-field" /></div>
+            <div><label className="block text-sm font-medium mb-1">Floor</label><input type="number" value={form.floor} onChange={e => set('floor', e.target.value)} className="input-field" min="0" /></div>
+            <div><label className="block text-sm font-medium mb-1">Capacity</label><input type="number" value={form.capacity} onChange={e => set('capacity', e.target.value)} className="input-field" min="1" /></div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div><label className="block text-sm font-medium mb-1">Type</label>
+              <select value={form.type} onChange={e => set('type', e.target.value)} className="select-field">
+                {['single','double','triple'].map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div><label className="block text-sm font-medium mb-1">Monthly Rent (₹)</label><input type="number" value={form.monthly_rent} onChange={e => set('monthly_rent', e.target.value)} className="input-field" /></div>
+          </div>
+          <div><label className="block text-sm font-medium mb-1">Amenities</label><input value={form.amenities} onChange={e => set('amenities', e.target.value)} className="input-field" placeholder="AC, Attached Bath, WiFi..." /></div>
+          <div className="flex justify-end gap-3">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Saving...' : 'Save Changes'}</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

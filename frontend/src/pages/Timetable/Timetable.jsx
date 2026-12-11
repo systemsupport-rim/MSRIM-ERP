@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import {
   Clock, Plus, Trash2, X, ChevronLeft, ChevronRight,
-  Calendar, Download, BarChart3, RefreshCw, ToggleLeft, ToggleRight
+  Calendar, Download, BarChart3, RefreshCw, ToggleLeft, ToggleRight, Pencil
 } from 'lucide-react';
 
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -40,6 +40,7 @@ export default function Timetable() {
   const [calEvents, setCalEvents] = useState([]);
   const [loading,   setLoading]   = useState(true);
   const [showAdd,   setShowAdd]   = useState(false);
+  const [editSlot,  setEditSlot]  = useState(null);
   const [view,      setView]      = useState('week');   // week | day | month
   const [showCal,   setShowCal]   = useState(false);
   const [weekBase,  setWeekBase]  = useState(new Date());
@@ -274,10 +275,16 @@ export default function Timetable() {
                                 <span className="opacity-50 text-[10px]">{slot.start_time}–{slot.end_time}</span>
                               </div>
                               {canManage && (
-                                <button onClick={() => api.delete(`/timetable/${slot.id}`).then(()=>{toast.success('Removed');fetchTimetable();}).catch(()=>toast.error('Failed'))}
-                                  className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 p-0.5 bg-white/80 rounded hover:bg-red-100 hover:text-red-600 transition-all">
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
+                                <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 flex items-center gap-0.5 transition-all">
+                                  <button onClick={() => setEditSlot(slot)}
+                                    className="p-0.5 bg-white/80 rounded hover:bg-blue-100 hover:text-blue-600 transition-colors" title="Edit">
+                                    <Pencil className="w-3 h-3" />
+                                  </button>
+                                  <button onClick={() => api.delete(`/timetable/${slot.id}`).then(()=>{toast.success('Removed');fetchTimetable();}).catch(()=>toast.error('Failed'))}
+                                    className="p-0.5 bg-white/80 rounded hover:bg-red-100 hover:text-red-600 transition-colors" title="Delete">
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                </div>
                               )}
                             </div>
                           ) : (
@@ -299,6 +306,72 @@ export default function Timetable() {
       )}
 
       {showAdd && <AddSlotModal onClose={() => { setShowAdd(false); fetchTimetable(); }} courses={courses} />}
+      {editSlot && <EditSlotModal slot={editSlot} courses={courses} onClose={() => { setEditSlot(null); fetchTimetable(); }} />}
+    </div>
+  );
+}
+
+function EditSlotModal({ slot, courses, onClose }) {
+  const [form, setForm] = useState({
+    course_id: String(slot.course_id || ''),
+    day: slot.day_of_week || slot.day || 'Monday',
+    start_time: slot.start_time || '09:00',
+    end_time: slot.end_time || '10:30',
+    room: slot.room || '',
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try {
+      await api.put(`/timetable/${slot.id}`, form);
+      toast.success('Slot updated!'); onClose();
+    } catch(err) { toast.error(err.response?.data?.error || 'Failed to update slot'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Edit Timetable Slot</h2>
+          <button onClick={onClose}><X className="w-5 h-5 text-gray-400" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Course *</label>
+            <select required value={form.course_id} onChange={e=>set('course_id',e.target.value)} className="select-field">
+              <option value="">Select Course</option>
+              {courses.map(c=><option key={c.id} value={c.id}>{c.code} — {c.name} (Sem {c.semester})</option>)}
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Day *</label>
+              <select required value={form.day} onChange={e=>set('day',e.target.value)} className="select-field">
+                {DAYS.map(d=><option key={d}>{d}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Room</label>
+              <input value={form.room} onChange={e=>set('room',e.target.value)} className="input-field" placeholder="e.g. 101" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Start Time *</label>
+              <input required type="time" value={form.start_time} onChange={e=>set('start_time',e.target.value)} className="input-field" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">End Time *</label>
+              <input required type="time" value={form.end_time} onChange={e=>set('end_time',e.target.value)} className="input-field" />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading?'Saving…':'Save Changes'}</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Briefcase, Plus, CheckCircle, Clock, XCircle, TrendingUp, X, Trash2, Ban } from 'lucide-react';
+import { Briefcase, Plus, CheckCircle, Clock, XCircle, TrendingUp, X, Trash2, Ban, Pencil } from 'lucide-react';
 
 export default function Placements() {
   const { user } = useAuth();
@@ -11,6 +11,7 @@ export default function Placements() {
   const [stats, setStats] = useState(null);
   const [tab, setTab] = useState('drives');
   const [showAdd, setShowAdd] = useState(false);
+  const [editDrive, setEditDrive] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => { fetchData(); }, [tab]);
@@ -96,6 +97,10 @@ export default function Placements() {
                 )}
                 {['admin','placement'].includes(user.role) && (
                   <div className="flex items-center gap-1.5">
+                    <button onClick={() => setEditDrive(p)}
+                      className="flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg border border-blue-300 text-blue-700 hover:bg-blue-50 font-medium transition-colors">
+                      <Pencil className="w-3 h-3" /> Edit
+                    </button>
                     {p.status !== 'cancelled' && (
                       <button onClick={async () => {
                         if (!window.confirm(`Cancel "${p.company_name}" drive?`)) return;
@@ -167,6 +172,92 @@ export default function Placements() {
       )}
 
       {showAdd && <AddDriveModal onClose={() => { setShowAdd(false); fetchData(); }} />}
+      {editDrive && <EditDriveModal drive={editDrive} onClose={() => { setEditDrive(null); fetchData(); }} />}
+    </div>
+  );
+}
+
+function EditDriveModal({ drive, onClose }) {
+  const [form, setForm] = useState({
+    company_name: drive.company_name || '',
+    job_role: drive.job_role || '',
+    package_lpa: drive.package_lpa || '',
+    drive_date: drive.drive_date ? drive.drive_date.split('T')[0] : '',
+    last_apply_date: drive.last_apply_date ? drive.last_apply_date.split('T')[0] : '',
+    description: drive.description || '',
+    requirements: drive.requirements || '',
+    location: drive.location || '',
+    type: drive.type || 'campus',
+    status: drive.status || 'upcoming',
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try { await api.put(`/placements/${drive.id}`, form); toast.success('Drive updated!'); onClose(); }
+    catch(err) { toast.error(err.response?.data?.error || 'Failed'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Edit Placement Drive</h2>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-2 gap-4">
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Company Name *</label>
+            <input required value={form.company_name} onChange={e => set('company_name', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Job Role *</label>
+            <input required value={form.job_role} onChange={e => set('job_role', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Package (LPA)</label>
+            <input type="number" step="0.5" value={form.package_lpa} onChange={e => set('package_lpa', e.target.value)} className="input-field" placeholder="12.5" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Drive Date</label>
+            <input type="date" value={form.drive_date} onChange={e => set('drive_date', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Last Apply Date</label>
+            <input type="date" value={form.last_apply_date} onChange={e => set('last_apply_date', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Location</label>
+            <input value={form.location} onChange={e => set('location', e.target.value)} className="input-field" placeholder="Bangalore" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Type</label>
+            <select value={form.type} onChange={e => set('type', e.target.value)} className="select-field">
+              {['campus','off-campus','pool'].map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Status</label>
+            <select value={form.status} onChange={e => set('status', e.target.value)} className="select-field">
+              {['upcoming','ongoing','completed','cancelled'].map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Description</label>
+            <textarea value={form.description} onChange={e => set('description', e.target.value)} className="input-field" rows={3} />
+          </div>
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Requirements</label>
+            <textarea value={form.requirements} onChange={e => set('requirements', e.target.value)} className="input-field" rows={2} />
+          </div>
+          <div className="col-span-2 flex justify-end gap-3">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Saving...' : 'Save Changes'}</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

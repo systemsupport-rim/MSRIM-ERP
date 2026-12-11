@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { CalendarDays, Plus, X, Users, Clock, MapPin, Tag } from 'lucide-react';
+import { CalendarDays, Plus, X, Users, Clock, MapPin, Tag, Pencil } from 'lucide-react';
 
 const EVENT_TYPES = ['general', 'academic', 'cultural', 'sports', 'seminar', 'workshop', 'fest'];
 const STATUS_COLORS = { upcoming: 'badge-blue', ongoing: 'badge-green', completed: 'badge-gray', cancelled: 'badge-red' };
@@ -13,6 +13,7 @@ export default function Events() {
   const [events, setEvents] = useState([]);
   const [stats, setStats] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [editItem, setEditItem] = useState(null);
 
   const canManage = ['admin', 'registrar', 'hod', 'faculty'].includes(user.role);
 
@@ -113,6 +114,9 @@ export default function Events() {
                   <button onClick={() => handleRegister(ev.id)} className="btn-primary py-1 px-3 text-xs flex-1">Register</button>
                 )}
                 {canManage && (
+                  <button onClick={() => setEditItem(ev)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit"><Pencil className="w-4 h-4"/></button>
+                )}
+                {canManage && (
                   <button onClick={() => handleDelete(ev.id)} className="btn-danger py-1 px-3 text-xs">Delete</button>
                 )}
               </div>
@@ -122,6 +126,88 @@ export default function Events() {
       )}
 
       {showAdd && <AddEventModal onClose={() => { setShowAdd(false); loadAll(); }} />}
+      {editItem && <EditEventModal event={editItem} onClose={() => { setEditItem(null); loadAll(); }} />}
+    </div>
+  );
+}
+
+function EditEventModal({ event, onClose }) {
+  const [form, setForm] = useState({
+    title: event.title || '', description: event.description || '', event_type: event.event_type || 'general',
+    start_date: event.start_date || '', end_date: event.end_date || '', start_time: event.start_time || '',
+    end_time: event.end_time || '', venue: event.venue || '', organizer: event.organizer || '',
+    max_participants: event.max_participants || ''
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await api.put(`/events/${event.id}`, form);
+      toast.success('Event updated!');
+      onClose();
+    } catch (err) { toast.error(err.response?.data?.error || 'Failed'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Edit Event</h2>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-2 gap-4">
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Title *</label>
+            <input required value={form.title} onChange={e => set('title', e.target.value)} className="input-field" />
+          </div>
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Description</label>
+            <textarea value={form.description} onChange={e => set('description', e.target.value)} className="input-field" rows={2} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Type</label>
+            <select value={form.event_type} onChange={e => set('event_type', e.target.value)} className="select-field">
+              {['general', 'academic', 'sports', 'cultural', 'technical'].map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Organizer</label>
+            <input value={form.organizer} onChange={e => set('organizer', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Start Date *</label>
+            <input required type="date" value={form.start_date} onChange={e => set('start_date', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">End Date</label>
+            <input type="date" value={form.end_date} onChange={e => set('end_date', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Start Time</label>
+            <input type="time" value={form.start_time} onChange={e => set('start_time', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">End Time</label>
+            <input type="time" value={form.end_time} onChange={e => set('end_time', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Venue</label>
+            <input value={form.venue} onChange={e => set('venue', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Max Participants</label>
+            <input type="number" value={form.max_participants} onChange={e => set('max_participants', e.target.value)} className="input-field" />
+          </div>
+          <div className="col-span-2 flex justify-end gap-3">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Saving…' : 'Save Changes'}</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

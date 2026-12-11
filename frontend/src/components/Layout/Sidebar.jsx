@@ -760,8 +760,8 @@ export default function Sidebar({ isOpen, onToggle }) {
 
       {/* Footer */}
       <div className="p-3 border-t border-white/10 flex-shrink-0">
-        <p className="text-blue-400 text-xs text-center">MSRIM Digital Campus v3.3</p>
-        <p className="text-blue-500 text-xs text-center">102 Modules · 250+ Features</p>
+        <p className="text-blue-400 text-xs text-center">MSRIM Digital Campus v3.6</p>
+        <p className="text-blue-500 text-xs text-center">118 Modules · 250+ Features</p>
       </div>
     </aside>
   );

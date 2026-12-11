@@ -98,6 +98,17 @@ router.put('/course-outcomes/:id', authorize('faculty','admin','hod'), (req, res
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+router.delete('/course-outcomes/:id', authorize('faculty','admin','hod'), (req, res) => {
+  try {
+    const co = db.prepare('SELECT id FROM course_outcomes WHERE id=?').get(req.params.id);
+    if (!co) return res.status(404).json({ error: 'Not found.' });
+    db.prepare('DELETE FROM co_attainment WHERE co_id=?').run(req.params.id);
+    db.prepare('DELETE FROM co_po_mapping WHERE co_id=?').run(req.params.id);
+    db.prepare('DELETE FROM course_outcomes WHERE id=?').run(req.params.id);
+    res.json({ message: 'Deleted.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 router.get('/program-outcomes', (req, res) => {
   const { program_id } = req.query;
   let q = `SELECT po.*, p.name as program_name FROM program_outcomes po JOIN programs p ON po.program_id = p.id WHERE 1=1`;

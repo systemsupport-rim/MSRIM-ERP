@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Star, Plus, X, Target, Pencil } from 'lucide-react';
+import { Star, Plus, X, Target, Pencil, Trash2 } from 'lucide-react';
 
 export default function OBE() {
   const { user } = useAuth();
@@ -21,6 +21,15 @@ export default function OBE() {
       api.get('/obe/mapping', { params: { program_id: 1 } })
     ]).then(([c, p, m]) => { setCos(c.data); setPos(p.data); setMapping(m.data); }).finally(() => setLoading(false));
   }, []);
+
+  async function handleDeleteCO(co) {
+    if (!confirm(`Delete "${co.code} — ${co.description}"? This also removes all CO-PO mappings and attainment data for this outcome.`)) return;
+    try {
+      await api.delete(`/obe/course-outcomes/${co.id}`);
+      toast.success('CO deleted.');
+      setCos(prev => prev.filter(c => c.id !== co.id));
+    } catch (err) { toast.error(err.response?.data?.error || 'Failed'); }
+  }
 
   async function handleMapChange(coId, poId, strength) {
     try { await api.post('/obe/mapping', { co_id: coId, po_id: poId, strength: parseInt(strength) }); const res = await api.get('/obe/mapping', { params: { program_id: 1 } }); setMapping(res.data); }
@@ -63,9 +72,14 @@ export default function OBE() {
                 <p className="text-xs text-gray-400 mt-1">{co.course_name} · {co.course_code}</p>
               </div>
               {canEdit && (
-                <button onClick={() => setEditCO(co)} className="p-1.5 text-gray-400 hover:text-msrim-blue hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
-                  <Pencil className="w-4 h-4" />
-                </button>
+                <div className="flex gap-1">
+                  <button onClick={() => setEditCO(co)} className="p-1.5 text-gray-400 hover:text-msrim-blue hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                  <button onClick={() => handleDeleteCO(co)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Delete">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               )}
             </div>
           ))}

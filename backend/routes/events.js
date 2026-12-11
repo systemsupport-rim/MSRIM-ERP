@@ -37,6 +37,24 @@ router.post('/', authenticate, authorize('admin', 'registrar', 'hod', 'faculty')
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+router.put('/:id', authenticate, authorize('admin', 'registrar', 'hod', 'faculty'), (req, res) => {
+  try {
+    const { title, description, event_type, start_date, end_date, start_time, end_time, venue, organizer, max_participants, status } = req.body;
+    const ev = db.prepare('SELECT id FROM events WHERE id=?').get(req.params.id);
+    if (!ev) return res.status(404).json({ error: 'Not found.' });
+    db.prepare(`UPDATE events SET
+      title=COALESCE(?,title), description=COALESCE(?,description), event_type=COALESCE(?,event_type),
+      start_date=COALESCE(?,start_date), end_date=COALESCE(?,end_date), start_time=COALESCE(?,start_time),
+      end_time=COALESCE(?,end_time), venue=COALESCE(?,venue), organizer=COALESCE(?,organizer),
+      max_participants=COALESCE(?,max_participants), status=COALESCE(?,status)
+      WHERE id=?`)
+      .run(title??null, description??null, event_type??null, start_date??null, end_date??null,
+           start_time??null, end_time??null, venue??null, organizer??null, max_participants??null,
+           status??null, req.params.id);
+    res.json({ message: 'Event updated.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 router.put('/:id/status', authenticate, authorize('admin', 'registrar', 'hod'), (req, res) => {
   try {
     const { status } = req.body;

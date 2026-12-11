@@ -21,6 +21,21 @@ router.post('/structures', authorize('admin','accounts'), (req, res) => {
   res.status(201).json({ id: result.lastInsertRowid });
 });
 
+router.put('/structures/:id', authorize('admin','accounts'), (req, res) => {
+  const { fee_type, amount, due_date, semester } = req.body;
+  db.prepare(`UPDATE fee_structures SET fee_type=COALESCE(?,fee_type), amount=COALESCE(?,amount),
+    due_date=COALESCE(?,due_date), semester=COALESCE(?,semester) WHERE id=?`)
+    .run(fee_type??null, amount??null, due_date??null, semester??null, req.params.id);
+  res.json({ message: 'Fee structure updated.' });
+});
+
+router.delete('/structures/:id', authorize('admin','accounts'), (req, res) => {
+  const linked = db.prepare('SELECT COUNT(*) as c FROM fee_payments WHERE fee_structure_id=?').get(req.params.id).c;
+  if (linked > 0) return res.status(400).json({ error: 'Cannot delete a fee structure that has payments recorded.' });
+  db.prepare('DELETE FROM fee_structures WHERE id=?').run(req.params.id);
+  res.json({ message: 'Fee structure deleted.' });
+});
+
 router.get('/payments', (req, res) => {
   const { student_id, status } = req.query;
   let stuId = student_id;
@@ -29,10 +44,9 @@ router.get('/payments', (req, res) => {
     stuId = stu?.id;
   }
 
-  let query = `SELECT fp.*, u.name as student_name, s.enrollment_number, fs.fee_type, p.name as program_name
+  let query = `SELECT fp.*, u.name as student_name, st.enrollment_number, fs.fee_type, p.name as program_name
     FROM fee_payments fp
     JOIN students st ON fp.student_id = st.id JOIN users u ON st.user_id = u.id
-    LEFT JOIN students s ON fp.student_id = s.id
     JOIN fee_structures fs ON fp.fee_structure_id = fs.id JOIN programs p ON fs.program_id = p.id WHERE 1=1`;
   const params = [];
   if (stuId) { query += ' AND fp.student_id = ?'; params.push(stuId); }

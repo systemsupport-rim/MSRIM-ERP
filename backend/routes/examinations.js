@@ -24,6 +24,22 @@ router.post('/', authorize('admin','registrar','faculty','hod'), (req, res) => {
   res.status(201).json({ id: result.lastInsertRowid, message: 'Examination created.' });
 });
 
+router.put('/:id', authorize('admin','registrar','faculty','hod'), (req, res) => {
+  const { name, exam_type, exam_date, start_time, end_time, total_marks, passing_marks, room } = req.body;
+  db.prepare(`UPDATE examinations SET name=COALESCE(?,name), exam_type=COALESCE(?,exam_type),
+    exam_date=COALESCE(?,exam_date), start_time=COALESCE(?,start_time), end_time=COALESCE(?,end_time),
+    total_marks=COALESCE(?,total_marks), passing_marks=COALESCE(?,passing_marks), room=COALESCE(?,room) WHERE id=?`)
+    .run(name??null, exam_type??null, exam_date??null, start_time??null, end_time??null,
+         total_marks??null, passing_marks??null, room??null, req.params.id);
+  res.json({ message: 'Examination updated.' });
+});
+
+router.delete('/:id', authorize('admin','registrar'), (req, res) => {
+  db.prepare('DELETE FROM results WHERE examination_id=?').run(req.params.id);
+  db.prepare('DELETE FROM examinations WHERE id=?').run(req.params.id);
+  res.json({ message: 'Examination deleted.' });
+});
+
 router.get('/results', (req, res) => {
   const { student_id, examination_id, course_id } = req.query;
   let stuId = student_id;

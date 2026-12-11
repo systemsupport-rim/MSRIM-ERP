@@ -29,8 +29,16 @@ router.post('/', authorize('admin','placement'), (req, res) => {
 });
 
 router.put('/:id', authorize('admin','placement'), (req, res) => {
-  const { status, hr_contact } = req.body;
-  db.prepare('UPDATE placements SET status = ?, hr_contact = ? WHERE id = ?').run(status, hr_contact, req.params.id);
+  const { company_name, job_role, package_lpa, drive_date, last_apply_date, description, requirements, location, type, status, hr_contact } = req.body;
+  db.prepare(`UPDATE placements SET
+    company_name=COALESCE(?,company_name), job_role=COALESCE(?,job_role), package_lpa=COALESCE(?,package_lpa),
+    drive_date=COALESCE(?,drive_date), last_apply_date=COALESCE(?,last_apply_date),
+    description=COALESCE(?,description), requirements=COALESCE(?,requirements),
+    location=COALESCE(?,location), type=COALESCE(?,type),
+    status=COALESCE(?,status), hr_contact=COALESCE(?,hr_contact) WHERE id=?`)
+    .run(company_name??null, job_role??null, package_lpa??null, drive_date??null, last_apply_date??null,
+         description??null, requirements??null, location??null, type??null,
+         status??null, hr_contact??null, req.params.id);
   res.json({ message: 'Updated.' });
 });
 

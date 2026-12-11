@@ -59,4 +59,30 @@ router.get('/stats', (req, res) => {
   res.json({ mentors: mentors.c, mentees: mentees.c, totalMeetings: meetings.c, unassignedStudents: unassigned.c });
 });
 
+router.put('/assignments/:id/deactivate', authorize('admin','hod','registrar'), (req, res) => {
+  db.prepare("UPDATE mentor_assignments SET status='inactive' WHERE id=?").run(req.params.id);
+  res.json({ message: 'Assignment deactivated.' });
+});
+
+router.delete('/assignments/:id', authorize('admin','hod','registrar'), (req, res) => {
+  db.prepare('DELETE FROM mentor_meetings WHERE assignment_id=?').run(req.params.id);
+  db.prepare('DELETE FROM mentor_assignments WHERE id=?').run(req.params.id);
+  res.json({ message: 'Assignment deleted.' });
+});
+
+router.put('/meetings/:id', (req, res) => {
+  const { topics_discussed, action_points, next_meeting_date } = req.body;
+  db.prepare(`UPDATE mentor_meetings SET topics_discussed=COALESCE(?,topics_discussed),
+    action_points=COALESCE(?,action_points), next_meeting_date=COALESCE(?,next_meeting_date) WHERE id=?`)
+    .run(topics_discussed??null, action_points??null, next_meeting_date??null, req.params.id);
+  res.json({ message: 'Meeting updated.' });
+});
+
+router.delete('/meetings/:id', (req, res) => {
+  const m = db.prepare('SELECT assignment_id FROM mentor_meetings WHERE id=?').get(req.params.id);
+  db.prepare('DELETE FROM mentor_meetings WHERE id=?').run(req.params.id);
+  if (m) db.prepare('UPDATE mentor_assignments SET meeting_count = MAX(0, meeting_count - 1) WHERE id=?').run(m.assignment_id);
+  res.json({ message: 'Meeting deleted.' });
+});
+
 module.exports = router;

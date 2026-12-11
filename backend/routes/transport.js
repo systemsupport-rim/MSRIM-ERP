@@ -36,6 +36,29 @@ router.post('/routes', authenticate, authorize('admin', 'registrar'), (req, res)
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+router.put('/routes/:id', authenticate, authorize('admin', 'registrar'), (req, res) => {
+  try {
+    const { route_name, route_number, start_point, end_point, departure_time, arrival_time, vehicle_id, driver_name, driver_contact, status } = req.body;
+    db.prepare(`UPDATE transport_routes SET route_name=COALESCE(?,route_name), route_number=COALESCE(?,route_number),
+      start_point=COALESCE(?,start_point), end_point=COALESCE(?,end_point),
+      departure_time=COALESCE(?,departure_time), arrival_time=COALESCE(?,arrival_time),
+      vehicle_id=COALESCE(?,vehicle_id), driver_name=COALESCE(?,driver_name),
+      driver_contact=COALESCE(?,driver_contact), status=COALESCE(?,status) WHERE id=?`)
+      .run(route_name??null, route_number??null, start_point??null, end_point??null,
+           departure_time??null, arrival_time??null, vehicle_id??null, driver_name??null,
+           driver_contact??null, status??null, req.params.id);
+    res.json({ message: 'Route updated.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.delete('/routes/:id', authenticate, authorize('admin', 'registrar'), (req, res) => {
+  try {
+    db.prepare('DELETE FROM transport_passes WHERE route_id=?').run(req.params.id);
+    db.prepare('DELETE FROM transport_routes WHERE id=?').run(req.params.id);
+    res.json({ message: 'Route deleted.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 router.get('/vehicles', authenticate, (req, res) => {
   try {
     const vehicles = db.prepare("SELECT * FROM transport_vehicles ORDER BY vehicle_number").all();
@@ -52,6 +75,25 @@ router.post('/vehicles', authenticate, authorize('admin', 'registrar'), (req, re
       VALUES (?,?,?,?,?,?)
     `).run(vehicle_number, vehicle_type||'bus', capacity||null, model, insurance_expiry, fitness_expiry);
     res.json({ id: r.lastInsertRowid, message: 'Vehicle added.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.put('/vehicles/:id', authenticate, authorize('admin', 'registrar'), (req, res) => {
+  try {
+    const { vehicle_number, vehicle_type, capacity, model, insurance_expiry, fitness_expiry, status } = req.body;
+    db.prepare(`UPDATE transport_vehicles SET vehicle_number=COALESCE(?,vehicle_number), vehicle_type=COALESCE(?,vehicle_type),
+      capacity=COALESCE(?,capacity), model=COALESCE(?,model), insurance_expiry=COALESCE(?,insurance_expiry),
+      fitness_expiry=COALESCE(?,fitness_expiry), status=COALESCE(?,status) WHERE id=?`)
+      .run(vehicle_number??null, vehicle_type??null, capacity??null, model??null,
+           insurance_expiry??null, fitness_expiry??null, status??null, req.params.id);
+    res.json({ message: 'Vehicle updated.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.delete('/vehicles/:id', authenticate, authorize('admin', 'registrar'), (req, res) => {
+  try {
+    db.prepare('DELETE FROM transport_vehicles WHERE id=?').run(req.params.id);
+    res.json({ message: 'Vehicle deleted.' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -79,6 +121,23 @@ router.post('/passes', authenticate, authorize('admin', 'registrar'), (req, res)
       VALUES (?,?,?,?,?)
     `).run(student_id, route_id, pass_number, valid_from, valid_to);
     res.json({ id: r.lastInsertRowid, pass_number, message: 'Pass issued.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.put('/passes/:id', authenticate, authorize('admin', 'registrar'), (req, res) => {
+  try {
+    const { route_id, valid_from, valid_to, status } = req.body;
+    db.prepare(`UPDATE transport_passes SET route_id=COALESCE(?,route_id), valid_from=COALESCE(?,valid_from),
+      valid_to=COALESCE(?,valid_to), status=COALESCE(?,status) WHERE id=?`)
+      .run(route_id??null, valid_from??null, valid_to??null, status??null, req.params.id);
+    res.json({ message: 'Pass updated.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.delete('/passes/:id', authenticate, authorize('admin', 'registrar'), (req, res) => {
+  try {
+    db.prepare('DELETE FROM transport_passes WHERE id=?').run(req.params.id);
+    res.json({ message: 'Pass deleted.' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

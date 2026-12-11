@@ -95,4 +95,24 @@ router.get('/hosts', authenticate, (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+router.put('/:id', authenticate, authorize('admin','registrar'), (req, res) => {
+  try {
+    const { visitor_name, mobile, organization, purpose, host_name, host_department, remarks } = req.body;
+    db.prepare(`UPDATE visitors SET visitor_name=COALESCE(?,visitor_name), mobile=COALESCE(?,mobile),
+      organization=COALESCE(?,organization), purpose=COALESCE(?,purpose),
+      host_name=COALESCE(?,host_name), host_department=COALESCE(?,host_department),
+      remarks=COALESCE(?,remarks) WHERE id=?`)
+      .run(visitor_name??null, mobile??null, organization??null, purpose??null,
+           host_name??null, host_department??null, remarks??null, req.params.id);
+    res.json({ message: 'Visitor record updated.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.delete('/:id', authenticate, authorize('admin','registrar'), (req, res) => {
+  try {
+    db.prepare('DELETE FROM visitors WHERE id=?').run(req.params.id);
+    res.json({ message: 'Visitor record deleted.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 module.exports = router;

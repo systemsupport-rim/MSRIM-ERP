@@ -68,6 +68,20 @@ router.post('/return/:transactionId', authorize('librarian','admin'), (req, res)
   res.json({ message: 'Book returned.', fine_amount: fine, overdue_days: overdueDays });
 });
 
+router.put('/books/:id', authorize('admin','librarian'), (req, res) => {
+  const { isbn, title, author, publisher, year, category, total_copies, price, location } = req.body;
+  const book = db.prepare('SELECT * FROM library_books WHERE id=?').get(req.params.id);
+  if (!book) return res.status(404).json({ error: 'Book not found.' });
+  const delta = (total_copies !== undefined) ? (total_copies - book.total_copies) : 0;
+  db.prepare(`UPDATE library_books SET isbn=COALESCE(?,isbn), title=COALESCE(?,title), author=COALESCE(?,author),
+    publisher=COALESCE(?,publisher), year=COALESCE(?,year), category=COALESCE(?,category),
+    total_copies=COALESCE(?,total_copies), available_copies=available_copies+?,
+    price=COALESCE(?,price), location=COALESCE(?,location) WHERE id=?`)
+    .run(isbn??null, title??null, author??null, publisher??null, year??null, category??null,
+         total_copies??null, delta, price??null, location??null, req.params.id);
+  res.json({ message: 'Book updated.' });
+});
+
 router.delete('/books/:id', authorize('admin','librarian'), (req, res) => {
   const book = db.prepare('SELECT id FROM library_books WHERE id = ?').get(req.params.id);
   if (!book) return res.status(404).json({ error: 'Book not found.' });

@@ -31,6 +31,24 @@ router.post('/teams', authenticate, authorize('admin', 'registrar', 'hod', 'facu
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+router.put('/teams/:id', authenticate, authorize('admin', 'registrar', 'hod', 'faculty'), (req, res) => {
+  try {
+    const { name, sport, category, coach_name, captain_name, members_count, status } = req.body;
+    db.prepare(`UPDATE sports_teams SET name=COALESCE(?,name), sport=COALESCE(?,sport), category=COALESCE(?,category),
+      coach_name=COALESCE(?,coach_name), captain_name=COALESCE(?,captain_name),
+      members_count=COALESCE(?,members_count), status=COALESCE(?,status) WHERE id=?`)
+      .run(name??null, sport??null, category??null, coach_name??null, captain_name??null, members_count??null, status??null, req.params.id);
+    res.json({ message: 'Team updated.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.delete('/teams/:id', authenticate, authorize('admin', 'registrar'), (req, res) => {
+  try {
+    db.prepare('DELETE FROM sports_teams WHERE id=?').run(req.params.id);
+    res.json({ message: 'Team deleted.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 router.get('/tournaments', authenticate, (req, res) => {
   try {
     const tournaments = db.prepare("SELECT * FROM sports_tournaments ORDER BY start_date DESC").all();
@@ -50,6 +68,24 @@ router.post('/tournaments', authenticate, authorize('admin', 'registrar', 'hod',
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+router.put('/tournaments/:id', authenticate, authorize('admin', 'registrar', 'hod', 'faculty'), (req, res) => {
+  try {
+    const { name, sport, start_date, end_date, venue, level, status, result } = req.body;
+    db.prepare(`UPDATE sports_tournaments SET name=COALESCE(?,name), sport=COALESCE(?,sport),
+      start_date=COALESCE(?,start_date), end_date=COALESCE(?,end_date), venue=COALESCE(?,venue),
+      level=COALESCE(?,level), status=COALESCE(?,status), result=COALESCE(?,result) WHERE id=?`)
+      .run(name??null, sport??null, start_date??null, end_date??null, venue??null, level??null, status??null, result??null, req.params.id);
+    res.json({ message: 'Tournament updated.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.delete('/tournaments/:id', authenticate, authorize('admin', 'registrar'), (req, res) => {
+  try {
+    db.prepare('DELETE FROM sports_tournaments WHERE id=?').run(req.params.id);
+    res.json({ message: 'Tournament deleted.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 router.get('/facilities', authenticate, (req, res) => {
   try {
     const facilities = db.prepare("SELECT * FROM sports_facilities ORDER BY name").all();
@@ -66,6 +102,23 @@ router.post('/facilities', authenticate, authorize('admin', 'registrar'), (req, 
       VALUES (?,?,?,?)
     `).run(name, facility_type, capacity||null, location);
     res.json({ id: r.lastInsertRowid, message: 'Facility added.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.put('/facilities/:id', authenticate, authorize('admin', 'registrar'), (req, res) => {
+  try {
+    const { name, facility_type, capacity, location, status } = req.body;
+    db.prepare(`UPDATE sports_facilities SET name=COALESCE(?,name), facility_type=COALESCE(?,facility_type),
+      capacity=COALESCE(?,capacity), location=COALESCE(?,location), status=COALESCE(?,status) WHERE id=?`)
+      .run(name??null, facility_type??null, capacity??null, location??null, status??null, req.params.id);
+    res.json({ message: 'Facility updated.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.delete('/facilities/:id', authenticate, authorize('admin', 'registrar'), (req, res) => {
+  try {
+    db.prepare('DELETE FROM sports_facilities WHERE id=?').run(req.params.id);
+    res.json({ message: 'Facility deleted.' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

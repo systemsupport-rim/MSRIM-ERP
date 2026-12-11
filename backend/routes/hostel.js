@@ -20,6 +20,23 @@ router.post('/rooms', authorize('admin','registrar'), (req, res) => {
   res.status(201).json({ id: result.lastInsertRowid });
 });
 
+router.put('/rooms/:id', authorize('admin','registrar'), (req, res) => {
+  const { room_number, block, floor, capacity, type, monthly_rent, amenities } = req.body;
+  db.prepare(`UPDATE hostel_rooms SET room_number=COALESCE(?,room_number), block=COALESCE(?,block),
+    floor=COALESCE(?,floor), capacity=COALESCE(?,capacity), type=COALESCE(?,type),
+    monthly_rent=COALESCE(?,monthly_rent), amenities=COALESCE(?,amenities) WHERE id=?`)
+    .run(room_number??null, block??null, floor??null, capacity??null, type??null,
+         monthly_rent??null, amenities??null, req.params.id);
+  res.json({ message: 'Room updated.' });
+});
+
+router.delete('/rooms/:id', authorize('admin','registrar'), (req, res) => {
+  const active = db.prepare("SELECT COUNT(*) as c FROM hostel_allocations WHERE room_id=? AND status='active'").get(req.params.id).c;
+  if (active > 0) return res.status(400).json({ error: 'Cannot delete a room with active allocations.' });
+  db.prepare('DELETE FROM hostel_rooms WHERE id=?').run(req.params.id);
+  res.json({ message: 'Room deleted.' });
+});
+
 router.get('/allocations', (req, res) => {
   const { status } = req.query;
   let q = `SELECT ha.*, u.name as student_name, s.enrollment_number, r.room_number, r.block

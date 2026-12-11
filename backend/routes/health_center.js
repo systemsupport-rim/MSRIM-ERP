@@ -107,4 +107,18 @@ router.put('/stock/:id', authenticate, authorize('admin', 'registrar'), (req, re
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+router.delete('/visits/:id', authenticate, authorize('admin', 'registrar'), (req, res) => {
+  try {
+    db.prepare('DELETE FROM medical_visits WHERE id=?').run(req.params.id);
+    res.json({ message: 'Visit deleted.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.delete('/stock/:id', authenticate, authorize('admin', 'registrar'), (req, res) => {
+  try {
+    db.prepare('DELETE FROM medical_stock WHERE id=?').run(req.params.id);
+    res.json({ message: 'Stock item deleted.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 module.exports = router;

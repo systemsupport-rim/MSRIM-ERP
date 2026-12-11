@@ -58,9 +58,10 @@ router.post('/vehicles', authenticate, authorize('admin', 'registrar'), (req, re
 router.get('/passes', authenticate, (req, res) => {
   try {
     const passes = db.prepare(`
-      SELECT tp.*, s.name as student_name, s.roll_number, tr.route_name, tr.route_number
+      SELECT tp.*, u.name as student_name, s.roll_number, tr.route_name, tr.route_number
       FROM transport_passes tp
       LEFT JOIN students s ON tp.student_id=s.id
+      LEFT JOIN users u ON s.user_id=u.id
       LEFT JOIN transport_routes tr ON tp.route_id=tr.id
       ORDER BY tp.created_at DESC
     `).all();

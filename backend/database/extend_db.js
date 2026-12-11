@@ -8,6 +8,14 @@ function extendDatabase() {
     db.exec("PRAGMA foreign_keys = ON");
   } catch (_) { /* already removed or db locked during migration — safe to skip */ }
 
+  // Events table missing columns (added when route was rewritten)
+  ['event_type TEXT DEFAULT \'general\'', 'start_date TEXT', 'start_time TEXT', 'end_time TEXT',
+   'max_participants INTEGER', 'status TEXT DEFAULT \'upcoming\''].forEach(col => {
+    try { db.exec(`ALTER TABLE events ADD COLUMN ${col}`); } catch (_) { /* column exists */ }
+  });
+  // Backfill start_date from event_date for existing rows
+  try { db.exec("UPDATE events SET start_date=event_date WHERE start_date IS NULL AND event_date IS NOT NULL"); } catch (_) {}
+
   // Role privileges table (persists role-privilege mappings, supports custom roles)
   db.exec(`CREATE TABLE IF NOT EXISTS role_privileges (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

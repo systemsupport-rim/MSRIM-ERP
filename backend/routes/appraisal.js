@@ -58,6 +58,12 @@ router.get('/cycle/:cycle_id', authenticate, authorize('admin', 'registrar', 'ho
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+router.get('/criteria', authenticate, (req, res) => {
+  try {
+    res.json(db.prepare("SELECT * FROM appraisal_criteria WHERE is_active=1 ORDER BY category, id").all());
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 router.get('/:id', authenticate, (req, res) => {
   try {
     const ap = db.prepare(`
@@ -130,12 +136,6 @@ router.get('/stats/overview', authenticate, authorize('admin', 'registrar', 'hod
     const submitted = db.prepare("SELECT COUNT(*) as c FROM appraisals WHERE status='self_submitted'").get().c;
     const completed = db.prepare("SELECT COUNT(*) as c FROM appraisals WHERE status IN ('hod_reviewed','completed')").get().c;
     res.json({ cycles, open, pending, submitted, completed });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-router.get('/criteria', authenticate, (req, res) => {
-  try {
-    res.json(db.prepare("SELECT * FROM appraisal_criteria WHERE is_active=1 ORDER BY category, id").all());
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

@@ -156,8 +156,9 @@ router.get('/stats', (req, res) => {
   const selected = db.prepare("SELECT COUNT(*) as count FROM placement_applications WHERE status = 'selected'").get();
   const avgPkg = db.prepare("SELECT AVG(package_lpa) as avg FROM placements WHERE status = 'completed' AND package_lpa > 0").get();
   const maxPkg = db.prepare("SELECT MAX(package_lpa) as max FROM placements WHERE status = 'completed'").get();
-  const byCompany = db.prepare(`SELECT company_name, COUNT(*) as placed FROM placement_applications WHERE status = 'selected'
-    GROUP BY company_name ORDER BY placed DESC LIMIT 10`).all();
+  const byCompany = db.prepare(`SELECT p.company_name, COUNT(*) as placed FROM placement_applications pa
+    JOIN placements p ON pa.placement_id=p.id WHERE pa.status='selected'
+    GROUP BY p.company_name ORDER BY placed DESC LIMIT 10`).all();
   res.json({ completedDrives: total.count, totalPlaced: selected.count, avgPackage: avgPkg?.avg?.toFixed(2) || 0, maxPackage: maxPkg?.max || 0, byCompany });
 });
 

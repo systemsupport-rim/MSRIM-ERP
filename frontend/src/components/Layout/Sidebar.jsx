@@ -16,7 +16,8 @@ import {
   FileCheck, LogOut, CheckSquare, Gavel, ShieldAlert, Scale, Settings, ClipboardCheck as EligIcon,
   Tag, Contact2, BarChart2, FileSearch,
   Stethoscope, Inbox, BarChart, CalendarRange, Radio, PenTool, GraduationCap as ReportIcon, CalendarCheck,
-  Banknote as PayrollIcon, Star as AppraisalIcon, Package as AssetIcon, UserCheck as VisitorIcon
+  Banknote as PayrollIcon, Star as AppraisalIcon, Package as AssetIcon, UserCheck as VisitorIcon,
+  Briefcase as InternshipIcon, Mic as MockIcon, Award as AchievementIcon, Target as ReadinessIcon
 } from 'lucide-react';
 
 const mainItems = [
@@ -545,6 +546,31 @@ const moduleNavMap = [
     items: [
       { to: '/doc-requests', icon: FileSearch, label: 'Doc Requests' },
     ],
+  },
+  // Phase 13 entries
+  {
+    match: ['/internships'],
+    label: 'Internships',
+    back: '/admin-console',
+    items: [{ to: '/internships', icon: InternshipIcon, label: 'Internship Management' }],
+  },
+  {
+    match: ['/mock-interviews'],
+    label: 'Mock Interviews',
+    back: '/admin-console',
+    items: [{ to: '/mock-interviews', icon: MockIcon, label: 'Mock Interviews & GD' }],
+  },
+  {
+    match: ['/achievements'],
+    label: 'Achievements',
+    back: '/admin-console',
+    items: [{ to: '/achievements', icon: AchievementIcon, label: 'Student Achievements' }],
+  },
+  {
+    match: ['/placement-readiness'],
+    label: 'Placement Readiness',
+    back: '/admin-console',
+    items: [{ to: '/placement-readiness', icon: ReadinessIcon, label: 'Readiness Index' }],
   },
   // Phase 12 entries
   {

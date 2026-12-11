@@ -185,7 +185,13 @@ app.use('/api/appraisal', require('./routes/appraisal'));
 app.use('/api/assets', require('./routes/assets'));
 app.use('/api/visitors', require('./routes/visitors'));
 
-app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Date().toISOString(), name: 'MSRIM Digital Campus ERP', version: '3.5', modules: 114 }));
+// Phase 13: Placement Intelligence Suite
+app.use('/api/internships', require('./routes/internships'));
+app.use('/api/mock-interviews', require('./routes/mock_interviews'));
+app.use('/api/achievements', require('./routes/achievements'));
+app.use('/api/placement-readiness', require('./routes/placement_readiness'));
+
+app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Date().toISOString(), name: 'MSRIM Digital Campus ERP', version: '3.6', modules: 118 }));
 
 // Serve built React frontend (production mode — run BUILD-FRONTEND.bat first)
 const frontendDist = path.join(__dirname, '../frontend/dist');
@@ -202,9 +208,9 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log(`
 ╔══════════════════════════════════════════════════════╗
-║       MSRIM Digital Campus ERP v3.5 - Running        ║
+║       MSRIM Digital Campus ERP v3.6 - Running        ║
 ║       Backend: http://localhost:${PORT}                   ║
-║       Modules: 114 | Roles: 9 | Features: 200+       ║
+║       Modules: 118 | Roles: 9 | Features: 200+       ║
 ╚══════════════════════════════════════════════════════╝
   `);
 });

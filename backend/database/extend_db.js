@@ -3547,6 +3547,193 @@ function seedExtendedData() {
     for (const c of criteria) acStmt.run(...c);
     console.log('Seeded appraisal criteria.');
   }
+
+  // ── Phase 13: Placement Intelligence Suite ───────────────────────────────
+  db.exec(`
+    -- Internship companies (separate from placement companies)
+    CREATE TABLE IF NOT EXISTS internship_companies (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      sector TEXT,
+      location TEXT,
+      website TEXT,
+      contact_person TEXT,
+      contact_email TEXT,
+      contact_phone TEXT,
+      stipend_min INTEGER DEFAULT 0,
+      stipend_max INTEGER DEFAULT 0,
+      is_active INTEGER DEFAULT 1,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Internship postings/drives
+    CREATE TABLE IF NOT EXISTS internship_postings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      company_id INTEGER NOT NULL REFERENCES internship_companies(id),
+      title TEXT NOT NULL,
+      description TEXT,
+      duration_weeks INTEGER DEFAULT 8,
+      stipend INTEGER DEFAULT 0,
+      location TEXT,
+      start_date TEXT,
+      last_apply_date TEXT,
+      seats INTEGER DEFAULT 10,
+      batch TEXT,
+      status TEXT DEFAULT 'open' CHECK(status IN ('draft','open','closed','completed')),
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Student internship records
+    CREATE TABLE IF NOT EXISTS internships (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      posting_id INTEGER REFERENCES internship_postings(id),
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      company_id INTEGER REFERENCES internship_companies(id),
+      company_name TEXT,
+      role TEXT,
+      start_date TEXT,
+      end_date TEXT,
+      stipend INTEGER DEFAULT 0,
+      location TEXT,
+      faculty_mentor_id INTEGER REFERENCES users(id),
+      company_supervisor TEXT,
+      company_supervisor_email TEXT,
+      status TEXT DEFAULT 'applied' CHECK(status IN ('applied','shortlisted','confirmed','ongoing','completed','cancelled')),
+      offer_letter_ref TEXT,
+      completion_certificate_issued INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(posting_id, student_id)
+    );
+
+    -- Weekly progress reports
+    CREATE TABLE IF NOT EXISTS internship_reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      internship_id INTEGER NOT NULL REFERENCES internships(id),
+      week_number INTEGER NOT NULL,
+      tasks_done TEXT NOT NULL,
+      learnings TEXT,
+      challenges TEXT,
+      next_week_plan TEXT,
+      submitted_at TEXT DEFAULT (datetime('now')),
+      faculty_remarks TEXT,
+      faculty_reviewed_at TEXT,
+      report_status TEXT DEFAULT 'submitted' CHECK(report_status IN ('submitted','reviewed','revision_needed')),
+      UNIQUE(internship_id, week_number)
+    );
+
+    -- Company evaluation of intern
+    CREATE TABLE IF NOT EXISTS internship_evaluations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      internship_id INTEGER NOT NULL UNIQUE REFERENCES internships(id),
+      task_completion INTEGER DEFAULT 0 CHECK(task_completion BETWEEN 0 AND 10),
+      communication INTEGER DEFAULT 0 CHECK(communication BETWEEN 0 AND 10),
+      initiative INTEGER DEFAULT 0 CHECK(initiative BETWEEN 0 AND 10),
+      technical_skills INTEGER DEFAULT 0 CHECK(technical_skills BETWEEN 0 AND 10),
+      teamwork INTEGER DEFAULT 0 CHECK(teamwork BETWEEN 0 AND 10),
+      overall INTEGER DEFAULT 0 CHECK(overall BETWEEN 0 AND 10),
+      strengths TEXT,
+      improvements TEXT,
+      rehire_recommendation INTEGER DEFAULT 0,
+      evaluator_name TEXT,
+      evaluator_designation TEXT,
+      submitted_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Mock Interview / GD sessions
+    CREATE TABLE IF NOT EXISTS mock_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      session_type TEXT NOT NULL CHECK(session_type IN ('mock_pi','group_discussion','case_study','presentation','aptitude','hr_round')),
+      scheduled_at TEXT NOT NULL,
+      venue TEXT,
+      batch TEXT,
+      max_participants INTEGER DEFAULT 30,
+      duration_minutes INTEGER DEFAULT 30,
+      instructions TEXT,
+      status TEXT DEFAULT 'scheduled' CHECK(status IN ('scheduled','ongoing','completed','cancelled')),
+      organized_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Panel members for a session
+    CREATE TABLE IF NOT EXISTS mock_panels (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id INTEGER NOT NULL REFERENCES mock_sessions(id),
+      panelist_id INTEGER REFERENCES users(id),
+      panelist_name TEXT NOT NULL,
+      panelist_designation TEXT,
+      panelist_type TEXT DEFAULT 'faculty' CHECK(panelist_type IN ('faculty','industry_expert','alumni','hr'))
+    );
+
+    -- Student registration for mock session
+    CREATE TABLE IF NOT EXISTS mock_registrations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id INTEGER NOT NULL REFERENCES mock_sessions(id),
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      slot_time TEXT,
+      status TEXT DEFAULT 'registered' CHECK(status IN ('registered','completed','absent','waitlisted')),
+      registered_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(session_id, student_id)
+    );
+
+    -- Feedback per student per session
+    CREATE TABLE IF NOT EXISTS mock_feedback (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      registration_id INTEGER NOT NULL REFERENCES mock_registrations(id),
+      panel_id INTEGER REFERENCES mock_panels(id),
+      communication INTEGER DEFAULT 0 CHECK(communication BETWEEN 0 AND 10),
+      confidence INTEGER DEFAULT 0 CHECK(confidence BETWEEN 0 AND 10),
+      subject_knowledge INTEGER DEFAULT 0 CHECK(subject_knowledge BETWEEN 0 AND 10),
+      problem_solving INTEGER DEFAULT 0 CHECK(problem_solving BETWEEN 0 AND 10),
+      presentation INTEGER DEFAULT 0 CHECK(presentation BETWEEN 0 AND 10),
+      overall INTEGER DEFAULT 0 CHECK(overall BETWEEN 0 AND 10),
+      strengths TEXT,
+      areas_to_improve TEXT,
+      remarks TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(registration_id, panel_id)
+    );
+
+    -- Student achievements
+    CREATE TABLE IF NOT EXISTS achievements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      category TEXT NOT NULL CHECK(category IN ('competition','award','certification','publication','patent','sports','cultural','social_impact','other')),
+      title TEXT NOT NULL,
+      event_name TEXT,
+      organizer TEXT,
+      event_date TEXT,
+      level TEXT CHECK(level IN ('institute','inter_college','state','national','international')),
+      position TEXT,
+      prize_amount REAL,
+      description TEXT,
+      evidence_description TEXT,
+      status TEXT DEFAULT 'pending' CHECK(status IN ('pending','verified','rejected')),
+      verified_by INTEGER REFERENCES users(id),
+      verified_at TEXT,
+      rejection_reason TEXT,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    -- Placement Readiness Index scores (computed snapshots)
+    CREATE TABLE IF NOT EXISTS placement_readiness (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      cgpa_score REAL DEFAULT 0,
+      attendance_score REAL DEFAULT 0,
+      mock_score REAL DEFAULT 0,
+      skills_score REAL DEFAULT 0,
+      achievement_score REAL DEFAULT 0,
+      internship_score REAL DEFAULT 0,
+      overall_score REAL DEFAULT 0,
+      overall_pct REAL DEFAULT 0,
+      rank_in_batch INTEGER,
+      level TEXT CHECK(level IN ('ready','good','needs_work','critical')),
+      computed_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(student_id)
+    );
+  `);
 }
 
 module.exports = { extendDatabase };

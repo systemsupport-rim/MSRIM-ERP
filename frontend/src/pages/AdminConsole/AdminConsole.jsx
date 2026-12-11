@@ -15,7 +15,8 @@ import {
   UtensilsCrossed, AlertTriangle, MessageCircle, FolderOpen, Package, CreditCard,
   FileCheck, LogOut, CheckSquare, Gavel, ShieldAlert, Scale, Settings, Tag, Contact2, FileSearch,
   Stethoscope, Inbox, BarChart, CalendarRange, Radio, PenTool, CalendarCheck, GraduationCap as ReportCardIcon,
-  Banknote as PayrollIcon, Star as AppraisalIcon, Package as AssetIcon, UserCheck as VisitorIcon
+  Banknote as PayrollIcon, Star as AppraisalIcon, Package as AssetIcon, UserCheck as VisitorIcon,
+  Briefcase as InternshipIcon, Mic as MockIcon, Award as AchievementIcon, Target as ReadinessIcon
 } from 'lucide-react';
 
 const allGroups = [
@@ -225,6 +226,19 @@ const allGroups = [
       { to: '/intelligence-2036?tab=conversational', icon: MessageSquare,label: 'Ask AI (NLQ)',           desc: 'Natural language queries — ask anything about your campus',  roles: 'all' },
       { to: '/intelligence-2036?tab=skills',         icon: Lightbulb,    label: 'Skill Gap Engine',       desc: 'Industry demand vs student skills, 2036 gap analysis',       roles: ['admin','registrar','hod','placement','faculty','student'] },
       { to: '/intelligence-2036?tab=predictions',    icon: Zap,          label: 'Predictions',            desc: 'Fee defaults, placement risk, dropout risk, MOU expiry',    roles: ['admin','registrar','hod','placement','accounts'] },
+    ]
+  },
+  {
+    group: 'Placement Intelligence Suite',
+    color: 'bg-violet-50 border-violet-100',
+    iconBg: 'bg-violet-100',
+    iconColor: 'text-violet-600',
+    headingColor: 'text-violet-700',
+    items: [
+      { to: '/internships',         icon: InternshipIcon, label: 'Internships',           desc: 'Company listings, postings, weekly reports & completion certificates', roles: 'all' },
+      { to: '/mock-interviews',     icon: MockIcon,       label: 'Mock Interviews & GD',  desc: 'Schedule PI, GD, case study & aptitude sessions; track feedback',     roles: 'all' },
+      { to: '/achievements',        icon: AchievementIcon,label: 'Student Achievements',  desc: 'Competitions, awards, certifications, publications & leaderboard',      roles: 'all' },
+      { to: '/placement-readiness', icon: ReadinessIcon,  label: 'Placement Readiness',   desc: 'Composite readiness index — academics, attendance, skills & more',      roles: 'all' },
     ]
   },
   {

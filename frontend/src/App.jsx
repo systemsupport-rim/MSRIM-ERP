@@ -101,6 +101,11 @@ import FeeWaivers from './pages/FeeWaivers/FeeWaivers';
 import IDCards from './pages/IDCards/IDCards';
 import Compliance from './pages/Compliance/Compliance';
 import DocRequests from './pages/DocRequests/DocRequests';
+// Phase 13 – Placement Intelligence Suite
+import Internships from './pages/Internships/Internships';
+import MockInterviews from './pages/MockInterviews/MockInterviews';
+import Achievements from './pages/Achievements/Achievements';
+import PlacementReadiness from './pages/PlacementReadiness/PlacementReadiness';
 // Phase 12 – HR & Payroll Suite
 import Payroll from './pages/Payroll/Payroll';
 import Appraisal from './pages/Appraisal/Appraisal';
@@ -273,6 +278,11 @@ function AppRoutes() {
         <Route path="/online-exams" element={<OnlineExams />} />
         <Route path="/report-cards" element={<ReportCards />} />
         <Route path="/academic-planner" element={<AcademicPlanner />} />
+        {/* Phase 13 – Placement Intelligence Suite */}
+        <Route path="/internships" element={<Internships />} />
+        <Route path="/mock-interviews" element={<MockInterviews />} />
+        <Route path="/achievements" element={<Achievements />} />
+        <Route path="/placement-readiness" element={<PlacementReadiness />} />
         {/* Phase 12 – HR & Payroll Suite */}
         <Route path="/payroll" element={<ProtectedRoute roles={['admin','accounts','registrar','faculty','hod','staff']}><Payroll /></ProtectedRoute>} />
         <Route path="/appraisal" element={<ProtectedRoute roles={['admin','registrar','hod','faculty']}><Appraisal /></ProtectedRoute>} />

@@ -187,6 +187,33 @@ router.put('/users/:id/reset-password', authenticate, authorize('admin'), (req, 
   res.json({ message: 'Password reset. User must log in again.' });
 });
 
+router.post('/users', authenticate, authorize('admin'), (req, res) => {
+  const { name, email, phone, department, designation, employee_id, role } = req.body;
+  if (!name || !email) return res.status(400).json({ error: 'Name and email are required.' });
+  const allowedRoles = ['admin','registrar','hod','librarian','accounts','placement','staff'];
+  const userRole = allowedRoles.includes(role) ? role : 'staff';
+  const username = email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '') + Math.floor(Math.random() * 100);
+  const defaultPassword = bcrypt.hashSync('msrim@2024', 12);
+  try {
+    const result = db.prepare('INSERT INTO users (username,name,email,phone,password,role,department,designation,employee_id,is_active) VALUES (?,?,?,?,?,?,?,?,?,1)')
+      .run(username, name, email, phone||'', defaultPassword, userRole, department||'', designation||'', employee_id||'');
+    res.status(201).json({ id: result.lastInsertRowid, username, message: 'Staff created. Default password: msrim@2024' });
+  } catch(e) {
+    if (e.message?.includes('UNIQUE')) return res.status(400).json({ error: 'Email or username already exists.' });
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.delete('/users/:id', authenticate, authorize('admin'), (req, res) => {
+  const u = db.prepare('SELECT id, role FROM users WHERE id = ?').get(req.params.id);
+  if (!u) return res.status(404).json({ error: 'User not found.' });
+  if (req.user.id.toString() === req.params.id.toString()) return res.status(400).json({ error: 'Cannot delete your own account.' });
+  if (u.role === 'admin') return res.status(400).json({ error: 'Cannot delete admin accounts.' });
+  db.prepare('DELETE FROM refresh_tokens WHERE user_id = ?').run(req.params.id);
+  db.prepare('DELETE FROM users WHERE id = ?').run(req.params.id);
+  res.json({ message: 'User deleted.' });
+});
+
 router.put('/users/:id/profile', authenticate, authorize('admin','registrar'), (req, res) => {
   const { name, email, phone, department, designation } = req.body;
   const u = db.prepare('SELECT id FROM users WHERE id = ?').get(req.params.id);

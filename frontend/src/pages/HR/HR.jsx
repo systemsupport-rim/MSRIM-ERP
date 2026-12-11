@@ -120,12 +120,17 @@ export default function HR({ defaultTab = 'attendance' }) {
                   {l.reason && <p className="text-sm text-gray-500 mt-1">{l.reason}</p>}
                   {l.approved_by_name && <p className="text-xs text-gray-400 mt-1">Actioned by: {l.approved_by_name}</p>}
                 </div>
-                {canApprove && l.status === 'pending' && (
-                  <div className="flex gap-2 flex-shrink-0">
-                    <button onClick={() => handleApproveLeave(l.id,'approved')} className="btn-primary py-1.5 text-sm"><CheckCircle className="w-3 h-3" /> Approve</button>
-                    <button onClick={() => handleApproveLeave(l.id,'rejected')} className="btn-danger py-1.5 text-sm"><X className="w-3 h-3" /> Reject</button>
-                  </div>
-                )}
+                <div className="flex gap-2 flex-shrink-0">
+                  {l.status === 'pending' && !canApprove && (
+                    <button onClick={() => setEditLeave(l)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit"><Pencil className="w-4 h-4" /></button>
+                  )}
+                  {canApprove && l.status === 'pending' && (
+                    <>
+                      <button onClick={() => handleApproveLeave(l.id,'approved')} className="btn-primary py-1.5 text-sm"><CheckCircle className="w-3 h-3" /> Approve</button>
+                      <button onClick={() => handleApproveLeave(l.id,'rejected')} className="btn-danger py-1.5 text-sm"><X className="w-3 h-3" /> Reject</button>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           ))}
@@ -149,7 +154,10 @@ export default function HR({ defaultTab = 'attendance' }) {
                   {p.date && <p className="text-xs text-gray-400 mt-1">{new Date(p.date).toLocaleDateString()}</p>}
                 </div>
                 {p.user_id === user.id && (
-                  <button onClick={() => deletePortfolio(p.id)} className="p-1 text-red-400 hover:text-red-600 flex-shrink-0"><X className="w-4 h-4" /></button>
+                  <div className="flex flex-col gap-1 flex-shrink-0">
+                    <button onClick={() => setEditPortfolio(p)} className="p-1 text-gray-400 hover:text-blue-600" title="Edit"><Pencil className="w-4 h-4" /></button>
+                    <button onClick={() => deletePortfolio(p.id)} className="p-1 text-red-400 hover:text-red-600"><X className="w-4 h-4" /></button>
+                  </div>
                 )}
               </div>
             </div>
@@ -160,6 +168,78 @@ export default function HR({ defaultTab = 'attendance' }) {
 
       {showLeave && <ApplyLeaveModal onClose={() => { setShowLeave(false); fetchData(); }} />}
       {showPortfolio && <AddPortfolioModal onClose={() => { setShowPortfolio(false); fetchData(); }} />}
+      {editLeave && <EditLeaveModal leave={editLeave} onClose={() => { setEditLeave(null); fetchData(); }} />}
+      {editPortfolio && <EditPortfolioModal portfolio={editPortfolio} onClose={() => { setEditPortfolio(null); fetchData(); }} />}
+    </div>
+  );
+}
+
+function EditLeaveModal({ leave, onClose }) {
+  const [form, setForm] = useState({
+    leave_type: leave.leave_type || 'sick',
+    from_date: leave.from_date ? leave.from_date.split('T')[0] : '',
+    to_date: leave.to_date ? leave.to_date.split('T')[0] : '',
+    days: leave.days || '1',
+    reason: leave.reason || '',
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try { await api.put(`/hr/leaves/${leave.id}`, form); toast.success('Leave updated!'); onClose(); }
+    catch(err) { toast.error(err.response?.data?.error || 'Failed'); } finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-md">
+        <div className="flex items-center justify-between p-6 border-b"><h2 className="font-bold text-xl">Edit Leave Application</h2><button onClick={onClose}><X className="w-5 h-5" /></button></div>
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-2 gap-4">
+          <div className="col-span-2"><label className="block text-sm font-medium mb-1">Leave Type</label><select value={form.leave_type} onChange={e=>set('leave_type',e.target.value)} className="select-field">{['sick','casual','earned','maternity','paternity','duty'].map(t=><option key={t}>{t}</option>)}</select></div>
+          <div><label className="block text-sm font-medium mb-1">From Date *</label><input required type="date" value={form.from_date} onChange={e=>set('from_date',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">To Date *</label><input required type="date" value={form.to_date} onChange={e=>set('to_date',e.target.value)} className="input-field" /></div>
+          <div><label className="block text-sm font-medium mb-1">Days</label><input type="number" value={form.days} onChange={e=>set('days',e.target.value)} className="input-field" min="1" /></div>
+          <div className="col-span-2"><label className="block text-sm font-medium mb-1">Reason</label><textarea value={form.reason} onChange={e=>set('reason',e.target.value)} className="input-field" rows={3} /></div>
+          <div className="col-span-2 flex justify-end gap-3"><button type="button" onClick={onClose} className="btn-secondary">Cancel</button><button type="submit" disabled={loading} className="btn-primary">{loading?'Saving...':'Save Changes'}</button></div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function EditPortfolioModal({ portfolio, onClose }) {
+  const [form, setForm] = useState({
+    category: portfolio.category || 'publication',
+    title: portfolio.title || '',
+    description: portfolio.description || '',
+    institution: portfolio.institution || '',
+    date: portfolio.date ? portfolio.date.split('T')[0] : '',
+    url: portfolio.url || '',
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try { await api.put(`/hr/portfolios/${portfolio.id}`, form); toast.success('Portfolio updated!'); onClose(); }
+    catch(err) { toast.error(err.response?.data?.error || 'Failed'); } finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg">
+        <div className="flex items-center justify-between p-6 border-b"><h2 className="font-bold text-xl">Edit Portfolio Item</h2><button onClick={onClose}><X className="w-5 h-5" /></button></div>
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-2 gap-4">
+          <div><label className="block text-sm font-medium mb-1">Category</label><select value={form.category} onChange={e=>set('category',e.target.value)} className="select-field">{['publication','conference','award','certification','project','patent','other'].map(c=><option key={c}>{c}</option>)}</select></div>
+          <div><label className="block text-sm font-medium mb-1">Date</label><input type="date" value={form.date} onChange={e=>set('date',e.target.value)} className="input-field" /></div>
+          <div className="col-span-2"><label className="block text-sm font-medium mb-1">Title *</label><input required value={form.title} onChange={e=>set('title',e.target.value)} className="input-field" /></div>
+          <div className="col-span-2"><label className="block text-sm font-medium mb-1">Institution/Journal</label><input value={form.institution} onChange={e=>set('institution',e.target.value)} className="input-field" /></div>
+          <div className="col-span-2"><label className="block text-sm font-medium mb-1">Description</label><textarea value={form.description} onChange={e=>set('description',e.target.value)} className="input-field" rows={3} /></div>
+          <div className="col-span-2"><label className="block text-sm font-medium mb-1">URL / DOI</label><input value={form.url} onChange={e=>set('url',e.target.value)} className="input-field" placeholder="https://..." /></div>
+          <div className="col-span-2 flex justify-end gap-3"><button type="button" onClick={onClose} className="btn-secondary">Cancel</button><button type="submit" disabled={loading} className="btn-primary">{loading?'Saving...':'Save Changes'}</button></div>
+        </form>
+      </div>
     </div>
   );
 }

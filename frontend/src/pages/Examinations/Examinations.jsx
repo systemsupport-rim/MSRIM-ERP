@@ -73,9 +73,17 @@ export default function Examinations() {
                     <td className="table-td text-xs">{e.start_time} - {e.end_time}</td>
                     <td className="table-td">{e.total_marks} <span className="text-gray-400 text-xs">(Pass: {e.passing_marks})</span></td>
                     <td className="table-td">{e.room || '—'}</td>
+                    {canManage && (
+                      <td className="table-td">
+                        <div className="flex items-center gap-1">
+                          <button onClick={() => setEditItem(e)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit"><Pencil className="w-4 h-4"/></button>
+                          <button onClick={() => handleDelete(e.id, e.name)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg" title="Delete"><Trash2 className="w-4 h-4"/></button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
-                {!loading && !exams.length && <tr><td colSpan={7} className="table-td text-center py-8 text-gray-400">No exams scheduled</td></tr>}
+                {!loading && !exams.length && <tr><td colSpan={canManage ? 8 : 7} className="table-td text-center py-8 text-gray-400">No exams scheduled</td></tr>}
               </tbody>
             </table>
           </div>
@@ -114,6 +122,7 @@ export default function Examinations() {
       )}
 
       {showAdd && <AddExamModal onClose={() => setShowAdd(false)} onAdd={() => api.get('/examinations').then(r => setExams(r.data))} />}
+      {editItem && <EditExamModal exam={editItem} onClose={() => { setEditItem(null); api.get('/examinations').then(r => setExams(r.data)); }} />}
     </div>
   );
 }
@@ -183,6 +192,77 @@ function EnterResults({ exams }) {
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+function EditExamModal({ exam, onClose }) {
+  const [form, setForm] = useState({
+    name: exam.name || '', exam_type: exam.exam_type || 'midterm',
+    exam_date: exam.exam_date ? exam.exam_date.split('T')[0] : '',
+    start_time: exam.start_time || '', end_time: exam.end_time || '',
+    total_marks: exam.total_marks || '', passing_marks: exam.passing_marks || '', room: exam.room || ''
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try {
+      await api.put(`/examinations/${exam.id}`, form);
+      toast.success('Exam updated!'); onClose();
+    } catch (err) { toast.error(err.response?.data?.error || 'Failed'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Edit Examination</h2>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-2 gap-4">
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Exam Name *</label>
+            <input required value={form.name} onChange={e => set('name', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Type</label>
+            <select value={form.exam_type} onChange={e => set('exam_type', e.target.value)} className="select-field">
+              {['mid-term','end-term','quiz','assignment','practical'].map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Exam Date</label>
+            <input type="date" value={form.exam_date} onChange={e => set('exam_date', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Start Time</label>
+            <input type="time" value={form.start_time} onChange={e => set('start_time', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">End Time</label>
+            <input type="time" value={form.end_time} onChange={e => set('end_time', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Total Marks</label>
+            <input type="number" value={form.total_marks} onChange={e => set('total_marks', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Passing Marks</label>
+            <input type="number" value={form.passing_marks} onChange={e => set('passing_marks', e.target.value)} className="input-field" />
+          </div>
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Room</label>
+            <input value={form.room} onChange={e => set('room', e.target.value)} className="input-field" placeholder="Hall A" />
+          </div>
+          <div className="col-span-2 flex justify-end gap-3">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Saving…' : 'Save Changes'}</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Search, X, Edit2, UserX, UserCheck, Save } from 'lucide-react';
+import { Search, X, Edit2, UserX, UserCheck, Save, Plus, Trash2 } from 'lucide-react';
 import { DESIGNATIONS } from '../Faculty/Faculty';
 
 const ROLE_COLORS = {
@@ -33,6 +33,7 @@ export default function Staff() {
   const [deptFilter, setDeptFilter] = useState('');
   const [selected,   setSelected]   = useState(null);
   const [editing,    setEditing]    = useState(null);
+  const [showAdd,    setShowAdd]    = useState(false);
   const canManage = ['admin', 'registrar'].includes(user.role);
 
   useEffect(() => { fetchAll(); }, []);
@@ -65,6 +66,9 @@ export default function Staff() {
           <h1 className="text-2xl font-bold">Administration Staff</h1>
           <p className="text-gray-500 text-sm mt-1">{filtered.length} staff members</p>
         </div>
+        {canManage && (
+          <button className="btn-primary" onClick={() => setShowAdd(true)}><Plus className="w-4 h-4" /> Add Staff</button>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-3">
@@ -138,6 +142,15 @@ export default function Staff() {
                 }} className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 font-medium transition-colors">
                   🔑 Reset
                 </button>
+                {user.role === 'admin' && (
+                  <button onClick={async () => {
+                    if (!window.confirm(`Permanently delete ${s.name}? This cannot be undone.`)) return;
+                    try { await api.delete(`/auth/users/${s.id}`); toast.success('Staff deleted'); fetchAll(); }
+                    catch (e) { toast.error(e.response?.data?.error || 'Failed'); }
+                  }} className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg border border-red-300 text-red-600 hover:bg-red-50 font-medium transition-colors">
+                    <Trash2 className="w-3 h-3" /> Delete
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -153,6 +166,9 @@ export default function Staff() {
       )}
       {editing && (
         <EditStaffModal staff={editing} onClose={() => { setEditing(null); fetchAll(); }} />
+      )}
+      {showAdd && (
+        <AddStaffModal onClose={() => { setShowAdd(false); fetchAll(); }} />
       )}
     </div>
   );
@@ -201,6 +217,93 @@ function StaffDetailModal({ staff: s, onClose, canManage, onEdit }) {
             </div>
           ) : null)}
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Add Staff Modal ───────────────────────────────────────────────────────────
+function AddStaffModal({ onClose }) {
+  const [form, setForm] = useState({ name:'', email:'', phone:'', department:'', designation:'', employee_id:'', role:'staff' });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  const ROLES = ['registrar','hod','librarian','accounts','placement','staff'];
+  const DEPTS = [
+    'Administration','Admissions Department','Accounts Department',
+    'Business Analytics & Data Science','Examination Department',
+    'Finance, Banking & Insurance','HR & General Management',
+    'International Affairs','IT Department','Library',
+    'Marketing & International Business','Operations & Supply Chain Mgmt',
+    'Placements & Corporate Relations',
+  ];
+
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try {
+      const res = await api.post('/auth/users', form);
+      toast.success(`Staff added! Username: ${res.data.username} | Default password: msrim@2024`);
+      onClose();
+    } catch(err) { toast.error(err.response?.data?.error || 'Failed'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Add Staff Member</h2>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+            <input required value={form.name} onChange={e => set('name', e.target.value)} className="input-field" placeholder="Dr. Firstname Lastname" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+              <input required type="email" value={form.email} onChange={e => set('email', e.target.value)} className="input-field" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+              <input value={form.phone} onChange={e => set('phone', e.target.value)} className="input-field" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Employee ID</label>
+              <input value={form.employee_id} onChange={e => set('employee_id', e.target.value)} className="input-field" placeholder="EMP001" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+              <select value={form.role} onChange={e => set('role', e.target.value)} className="select-field">
+                {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Designation</label>
+            <select value={form.designation} onChange={e => set('designation', e.target.value)} className="select-field">
+              <option value="">Select designation</option>
+              {DESIGNATIONS.map(d => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Department</label>
+            <select value={form.department} onChange={e => set('department', e.target.value)} className="select-field">
+              <option value="">Select department</option>
+              {DEPTS.map(d => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </div>
+          <p className="text-xs text-gray-400">Default login password will be: <span className="font-mono font-semibold">msrim@2024</span></p>
+          <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">
+              <Plus className="w-4 h-4" />{loading ? 'Adding...' : 'Add Staff'}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

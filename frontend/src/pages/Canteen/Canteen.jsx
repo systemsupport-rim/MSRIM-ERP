@@ -211,7 +211,7 @@ export default function Canteen() {
       )}
 
       {showAdd && <AddMenuModal onClose={() => { setShowAdd(false); loadAll(); }} />}
-      {editItem && <EditMenuModal item={editItem} onClose={() => { setEditItem(null); loadAll(); }} />
+      {editItem && <EditMenuModal item={editItem} onClose={() => { setEditItem(null); loadAll(); }} />}
     </div>
   );
 }

@@ -204,7 +204,7 @@ export default function Students() {
         />
       )}
       {showAdd && ['admin', 'registrar'].includes(user.role) && <AddStudentModal onClose={() => { setShowAdd(false); fetchStudents(); }} />}
-      {editItem && <EditStudentModal student={editItem} onClose={() => { setEditItem(null); fetchStudents(); }} />
+      {editItem && <EditStudentModal student={editItem} onClose={() => { setEditItem(null); fetchStudents(); }} />}
     </div>
   );
 }

@@ -94,7 +94,7 @@ export default function Courses() {
 
       {selected && <CourseDetailModal course={selected} onClose={() => setSelected(null)} />}
       {showAdd && <AddCourseModal onClose={() => { setShowAdd(false); api.get('/courses').then(r => setCourses(r.data)); }} />}
-      {editItem && <EditCourseModal course={editItem} onClose={() => { setEditItem(null); api.get('/courses').then(r => setCourses(r.data)); }} />
+      {editItem && <EditCourseModal course={editItem} onClose={() => { setEditItem(null); api.get('/courses').then(r => setCourses(r.data)); }} />}
     </div>
   );
 }

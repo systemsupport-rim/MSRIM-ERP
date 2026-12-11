@@ -56,6 +56,17 @@ router.post('/leaves', (req, res) => {
   res.status(201).json({ id: result.lastInsertRowid });
 });
 
+router.put('/leaves/:id', (req, res) => {
+  const leave = db.prepare('SELECT * FROM leave_applications WHERE id = ?').get(req.params.id);
+  if (!leave) return res.status(404).json({ error: 'Leave not found.' });
+  if (leave.user_id !== req.user.id && !['admin','registrar','hod'].includes(req.user.role)) return res.status(403).json({ error: 'Access denied.' });
+  if (leave.status !== 'pending' && !['admin','registrar','hod'].includes(req.user.role)) return res.status(400).json({ error: 'Can only edit pending leave applications.' });
+  const { leave_type, from_date, to_date, days, reason } = req.body;
+  db.prepare('UPDATE leave_applications SET leave_type=COALESCE(?,leave_type), from_date=COALESCE(?,from_date), to_date=COALESCE(?,to_date), days=COALESCE(?,days), reason=COALESCE(?,reason) WHERE id=?')
+    .run(leave_type??null, from_date??null, to_date??null, days??null, reason??null, req.params.id);
+  res.json({ message: 'Leave updated.' });
+});
+
 router.put('/leaves/:id/approve', authorize('admin','registrar','hod'), (req, res) => {
   const { status, remarks } = req.body;
   db.prepare("UPDATE leave_applications SET status=?,remarks=?,approved_by=? WHERE id=?").run(status||'approved',remarks||'',req.user.id,req.params.id);
@@ -79,6 +90,15 @@ router.post('/portfolios', (req, res) => {
   const { category, title, description, institution, date, url } = req.body;
   const result = db.prepare('INSERT INTO staff_portfolios (user_id,category,title,description,institution,date,url) VALUES (?,?,?,?,?,?,?)').run(req.user.id,category,title,description||'',institution||'',date||'',url||'');
   res.status(201).json({ id: result.lastInsertRowid });
+});
+
+router.put('/portfolios/:id', (req, res) => {
+  const p = db.prepare('SELECT user_id FROM staff_portfolios WHERE id = ?').get(req.params.id);
+  if (!p || (p.user_id !== req.user.id && !['admin','hod'].includes(req.user.role))) return res.status(403).json({ error: 'Access denied.' });
+  const { category, title, description, institution, date, url } = req.body;
+  db.prepare('UPDATE staff_portfolios SET category=COALESCE(?,category), title=COALESCE(?,title), description=COALESCE(?,description), institution=COALESCE(?,institution), date=COALESCE(?,date), url=COALESCE(?,url) WHERE id=?')
+    .run(category??null, title??null, description??null, institution??null, date??null, url??null, req.params.id);
+  res.json({ message: 'Portfolio updated.' });
 });
 
 router.delete('/portfolios/:id', (req, res) => {

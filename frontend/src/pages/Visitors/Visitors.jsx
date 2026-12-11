@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { UserCheck, UserX, Plus, Clock, LogOut, Search } from 'lucide-react';
+import { UserCheck, UserX, Plus, Clock, LogOut, Search, Pencil, Trash2, X } from 'lucide-react';
 
 const STATUS_COLORS = { checked_in:'bg-green-100 text-green-700', checked_out:'bg-gray-100 text-gray-600', expected:'bg-blue-100 text-blue-700', cancelled:'bg-red-100 text-red-700' };
 const ID_TYPES = ['aadhaar','pan','passport','voter_id','driving_license','other'];
@@ -21,6 +21,7 @@ export default function Visitors() {
   const [hostSearch, setHostSearch] = useState('');
   const [histFilter, setHistFilter] = useState({ date: '', q: '', status: '' });
   const [badge, setBadge] = useState(null);
+  const [editVisitor, setEditVisitor] = useState(null);
 
   const isAdmin = ['admin', 'registrar'].includes(user.role);
 
@@ -93,6 +94,16 @@ export default function Visitors() {
       setShowPreReg(false);
       setForm({});
       loadAll();
+    } catch (e) { toast.error(e.response?.data?.error || 'Failed'); }
+  }
+
+  async function handleDeleteVisitor(id, name) {
+    if (!confirm(`Delete visitor record for "${name}"?`)) return;
+    try {
+      await api.delete(`/visitors/${id}`);
+      toast.success('Visitor record deleted.');
+      loadAll();
+      if (tab === 'history') loadHistory();
     } catch (e) { toast.error(e.response?.data?.error || 'Failed'); }
   }
 
@@ -187,12 +198,20 @@ export default function Visitors() {
       <td className="px-4 py-3 text-xs text-gray-500">{v.check_out ? new Date(v.check_out).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—'}</td>
       <td className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[v.status]}`}>{v.status.replace('_', ' ')}</span></td>
       <td className="px-4 py-3">
-        {v.status === 'checked_in' && (
-          <button onClick={() => handleCheckout(v.id)} className="text-red-500 hover:text-red-700 text-xs flex items-center gap-1"><LogOut size={12}/> Check Out</button>
-        )}
-        {v.status === 'expected' && (
-          <button onClick={() => handleArrive(v.id)} className="text-green-600 hover:underline text-xs">Arrive</button>
-        )}
+        <div className="flex items-center gap-1 flex-wrap">
+          {v.status === 'checked_in' && (
+            <button onClick={() => handleCheckout(v.id)} className="text-red-500 hover:text-red-700 text-xs flex items-center gap-1"><LogOut size={12}/> Check Out</button>
+          )}
+          {v.status === 'expected' && (
+            <button onClick={() => handleArrive(v.id)} className="text-green-600 hover:underline text-xs">Arrive</button>
+          )}
+          {isAdmin && (
+            <>
+              <button onClick={() => setEditVisitor(v)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit"><Pencil size={14}/></button>
+              <button onClick={() => handleDeleteVisitor(v.id, v.visitor_name)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg" title="Delete"><Trash2 size={14}/></button>
+            </>
+          )}
+        </div>
       </td>
     </tr>
   );
@@ -305,6 +324,76 @@ export default function Visitors() {
 
       {showCheckin && <CheckinForm title="Check In Visitor" onClose={() => setShowCheckin(false)} onSubmit={handleCheckin} />}
       {showPreReg && <CheckinForm title="Pre-Register Expected Visitor" onClose={() => setShowPreReg(false)} onSubmit={handlePreReg} />}
+      {editVisitor && <EditVisitorModal visitor={editVisitor} onClose={() => { setEditVisitor(null); loadAll(); if (tab === 'history') loadHistory(); }} />}
+    </div>
+  );
+}
+
+function EditVisitorModal({ visitor, onClose }) {
+  const [form, setForm] = useState({
+    visitor_name: visitor.visitor_name || '', mobile: visitor.mobile || '',
+    organization: visitor.organization || '', purpose: visitor.purpose || '',
+    host_name: visitor.host_name || '', host_department: visitor.host_department || '',
+    remarks: visitor.remarks || ''
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try {
+      await api.put(`/visitors/${visitor.id}`, form);
+      toast.success('Visitor record updated.');
+      onClose();
+    } catch (err) { toast.error(err.response?.data?.error || 'Failed'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Edit Visitor</h2>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-2 gap-4">
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Visitor Name *</label>
+            <input required value={form.visitor_name} onChange={e => set('visitor_name', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Mobile *</label>
+            <input required type="tel" value={form.mobile} onChange={e => set('mobile', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Organization</label>
+            <input value={form.organization} onChange={e => set('organization', e.target.value)} className="input-field" />
+          </div>
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Purpose *</label>
+            <select required value={form.purpose} onChange={e => set('purpose', e.target.value)} className="select-field">
+              <option value="">Select Purpose</option>
+              {PURPOSES.map(p => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Host Name</label>
+            <input value={form.host_name} onChange={e => set('host_name', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Host Department</label>
+            <input value={form.host_department} onChange={e => set('host_department', e.target.value)} className="input-field" />
+          </div>
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Remarks</label>
+            <input value={form.remarks} onChange={e => set('remarks', e.target.value)} className="input-field" />
+          </div>
+          <div className="col-span-2 flex justify-end gap-3">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Saving…' : 'Save Changes'}</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

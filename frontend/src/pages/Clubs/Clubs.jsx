@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Users, Plus, X, Shield } from 'lucide-react';
+import { Users, Plus, X, Shield, Pencil } from 'lucide-react';
 
 const TYPE_COLORS = {
   academic: 'bg-blue-100 text-blue-700',
@@ -30,6 +30,7 @@ export default function Clubs() {
   const [myClubIds, setMyClubIds] = useState(new Set());
   const [stats, setStats] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [editItem, setEditItem] = useState(null);
   const [membersModal, setMembersModal] = useState(null); // { club, members }
   const [faculty, setFaculty] = useState([]);
   const [form, setForm] = useState({ name: '', type: 'general', description: '', faculty_advisor_id: '', established_year: '' });
@@ -196,8 +197,11 @@ export default function Clubs() {
                   <td className="px-4 py-3 text-sm text-gray-600">{c.faculty_advisor_name || '—'}</td>
                   <td className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${c.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>{c.status}</span></td>
                   <td className="px-4 py-3">
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 items-center">
                       <button onClick={() => openMembers(c)} className="text-xs text-blue-600 hover:underline flex items-center gap-1"><Shield size={12} />Members</button>
+                      <button onClick={() => { loadFaculty(); setEditItem(c); }} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit">
+                        <Pencil className="w-4 h-4" />
+                      </button>
                       <button onClick={() => handleDelete(c.id)} className="text-xs text-red-500 hover:underline">Delete</button>
                     </div>
                   </td>
@@ -235,6 +239,10 @@ export default function Clubs() {
         </div>
       )}
 
+      {editItem && (
+        <EditClubModal club={editItem} faculty={faculty} onClose={() => { setEditItem(null); loadAll(); }} />
+      )}
+
       {membersModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl p-6 w-full max-w-lg shadow-xl max-h-[80vh] overflow-y-auto">
@@ -268,6 +276,71 @@ export default function Clubs() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function EditClubModal({ club, faculty, onClose }) {
+  const [form, setForm] = useState({
+    name: club.name || '',
+    category: club.type || 'general',
+    description: club.description || '',
+    faculty_advisor_id: club.faculty_advisor_id || '',
+    meeting_schedule: club.meeting_schedule || '',
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await api.put(`/clubs/${club.id}`, form);
+      toast.success('Club updated!');
+      onClose();
+    } catch (err) { toast.error(err.response?.data?.error || 'Failed to update club'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl p-6 w-full max-w-lg shadow-xl">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold">Edit Club</h2>
+          <button onClick={onClose}><X size={20} /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div>
+            <label className="block text-sm font-medium mb-1">Club Name *</label>
+            <input required className="input w-full" value={form.name} onChange={e => set('name', e.target.value)} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Category</label>
+            <select className="input w-full" value={form.category} onChange={e => set('category', e.target.value)}>
+              {CLUB_TYPES.map(t => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Description</label>
+            <textarea className="input w-full resize-none" rows={3} value={form.description} onChange={e => set('description', e.target.value)} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Faculty Advisor</label>
+            <select className="input w-full" value={form.faculty_advisor_id} onChange={e => set('faculty_advisor_id', e.target.value)}>
+              <option value="">Select Faculty Advisor</option>
+              {faculty.map(f => <option key={f.id} value={f.user_id}>{f.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Meeting Schedule</label>
+            <input className="input w-full" placeholder="e.g. Every Friday 4pm" value={form.meeting_schedule} onChange={e => set('meeting_schedule', e.target.value)} />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" className="px-4 py-2 rounded-lg border text-gray-600" onClick={onClose}>Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Saving...' : 'Save Changes'}</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

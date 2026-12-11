@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { GraduationCap, Plus, X, Check, ChevronRight } from 'lucide-react';
+import { GraduationCap, Plus, X, Check, ChevronRight, Pencil } from 'lucide-react';
 
 const TYPE_COLORS = {
   merit: 'px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700',
@@ -30,6 +30,7 @@ export default function Scholarships() {
   const [allApps, setAllApps] = useState([]);
   const [stats, setStats] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [editItem, setEditItem] = useState(null);
   const [reviewModal, setReviewModal] = useState(null);
   const [appsScholarshipId, setAppsScholarshipId] = useState(null);
 
@@ -259,7 +260,12 @@ export default function Scholarships() {
                   </td>
                   <td className="px-4 py-3 text-sm">{s.applicant_count || 0}</td>
                   <td className="px-4 py-3">
-                    <button onClick={() => handleDelete(s.id)} className="text-xs text-red-600 font-medium hover:underline">Delete</button>
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => setEditItem(s)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit">
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button onClick={() => handleDelete(s.id)} className="text-xs text-red-600 font-medium hover:underline">Delete</button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -269,7 +275,84 @@ export default function Scholarships() {
       )}
 
       {showAdd && <AddScholarshipModal onClose={() => { setShowAdd(false); loadAll(); }} />}
+      {editItem && <EditScholarshipModal scholarship={editItem} onClose={() => { setEditItem(null); loadAll(); }} />}
       {reviewModal && <ReviewModal app={reviewModal} onClose={() => { setReviewModal(null); appsScholarshipId && loadAppsForScholarship(appsScholarshipId); }} />}
+    </div>
+  );
+}
+
+function EditScholarshipModal({ scholarship, onClose }) {
+  const [form, setForm] = useState({
+    name: scholarship.name || '',
+    type: scholarship.type || 'merit',
+    amount: scholarship.amount || '',
+    eligibility: scholarship.eligibility || '',
+    deadline: scholarship.deadline || '',
+    description: scholarship.description || '',
+    status: scholarship.status || 'active',
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await api.put(`/scholarships/${scholarship.id}`, { ...form, amount: parseFloat(form.amount) });
+      toast.success('Scholarship updated!');
+      onClose();
+    } catch (err) { toast.error(err.response?.data?.error || 'Failed to update'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Edit Scholarship</h2>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Scholarship Name *</label>
+            <input required value={form.name} onChange={e => set('name', e.target.value)} className="input w-full" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Type *</label>
+              <select required value={form.type} onChange={e => set('type', e.target.value)} className="input w-full">
+                {['merit', 'need', 'sports', 'government', 'institutional'].map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Amount (₹) *</label>
+              <input required type="number" min="0" value={form.amount} onChange={e => set('amount', e.target.value)} className="input w-full" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Eligibility Criteria</label>
+            <textarea value={form.eligibility} onChange={e => set('eligibility', e.target.value)} className="input w-full" rows={2} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Deadline</label>
+            <input type="date" value={form.deadline} onChange={e => set('deadline', e.target.value)} className="input w-full" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Description</label>
+            <textarea value={form.description} onChange={e => set('description', e.target.value)} className="input w-full" rows={2} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Status</label>
+            <select value={form.status} onChange={e => set('status', e.target.value)} className="input w-full">
+              {['active', 'closed', 'draft'].map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Saving...' : 'Save Changes'}</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

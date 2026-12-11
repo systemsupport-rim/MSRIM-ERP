@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Package, Plus, ArrowDownCircle, ArrowUpCircle, AlertTriangle } from 'lucide-react';
+import { Package, Plus, ArrowDownCircle, ArrowUpCircle, AlertTriangle, Pencil, X } from 'lucide-react';
 
 const CATEGORIES = ['lab_equipment', 'stationery', 'furniture', 'it_assets', 'sports', 'books', 'other'];
 const CAT_COLORS = {
@@ -28,6 +28,7 @@ export default function Inventory() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [showAddItem, setShowAddItem] = useState(false);
   const [showTxn, setShowTxn] = useState(false);
+  const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState({ name: '', category: 'lab_equipment', quantity: '', unit: 'units', location: '', min_stock: '0', supplier: '', unit_cost: '0' });
   const [txnForm, setTxnForm] = useState({ item_id: '', type: 'in', quantity: '', reference: '', notes: '' });
 
@@ -170,7 +171,12 @@ export default function Inventory() {
                       <td className="px-4 py-3 text-gray-700">₹{Number(item.unit_cost).toLocaleString('en-IN')}</td>
                       <td className="px-4 py-3">
                         {canManage && (
-                          <button onClick={() => handleDelete(item.id)} className="text-red-500 hover:text-red-700 text-xs">Remove</button>
+                          <div className="flex items-center gap-2">
+                            <button onClick={() => setEditItem(item)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit">
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button onClick={() => handleDelete(item.id)} className="text-red-500 hover:text-red-700 text-xs">Remove</button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -235,6 +241,11 @@ export default function Inventory() {
         </>
       )}
 
+      {/* Edit Item Modal */}
+      {editItem && (
+        <EditInventoryModal item={editItem} onClose={() => { setEditItem(null); fetchAll(); }} />
+      )}
+
       {/* Add Item Modal */}
       {showAddItem && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -290,6 +301,59 @@ export default function Inventory() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function EditInventoryModal({ item, onClose }) {
+  const [form, setForm] = useState({
+    name: item.name || '',
+    category: item.category || 'lab_equipment',
+    unit: item.unit || 'units',
+    quantity: item.quantity ?? '',
+    reorder_level: item.min_stock ?? '',
+    location: item.location || '',
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await api.put(`/inventory/items/${item.id}`, form);
+      toast.success('Item updated!');
+      onClose();
+    } catch (err) { toast.error(err.response?.data?.error || 'Failed to update item'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl p-6 w-full max-w-lg shadow-xl">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-bold">Edit Inventory Item</h2>
+          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <input required className="input w-full" placeholder="Item Name *" value={form.name} onChange={e => set('name', e.target.value)} />
+          <select className="input w-full" value={form.category} onChange={e => set('category', e.target.value)}>
+            {CATEGORIES.map(c => <option key={c} value={c}>{c.replace('_', ' ')}</option>)}
+          </select>
+          <div className="grid grid-cols-2 gap-3">
+            <input className="input" placeholder="Quantity" type="number" min="0" value={form.quantity} onChange={e => set('quantity', e.target.value)} />
+            <input className="input" placeholder="Unit (e.g. units, pcs)" value={form.unit} onChange={e => set('unit', e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <input className="input" placeholder="Reorder Level" type="number" min="0" value={form.reorder_level} onChange={e => set('reorder_level', e.target.value)} />
+            <input className="input" placeholder="Location" value={form.location} onChange={e => set('location', e.target.value)} />
+          </div>
+          <div className="flex gap-3 pt-2">
+            <button type="submit" disabled={loading} className="btn-primary flex-1">{loading ? 'Saving...' : 'Save Changes'}</button>
+            <button type="button" onClick={onClose} className="flex-1 border border-gray-300 rounded-lg py-2 text-sm hover:bg-gray-50">Cancel</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

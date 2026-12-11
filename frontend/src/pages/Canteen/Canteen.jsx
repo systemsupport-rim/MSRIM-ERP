@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { ShoppingCart, Plus, X, Coffee, Utensils } from 'lucide-react';
+import { ShoppingCart, Plus, X, Coffee, Utensils, Pencil } from 'lucide-react';
 
 const CATEGORIES = ['breakfast', 'lunch', 'snacks', 'beverages', 'dinner'];
 const ORDER_STATUS_COLORS = {
@@ -21,6 +21,7 @@ export default function Canteen() {
   const [stats, setStats] = useState(null);
   const [filterCat, setFilterCat] = useState('');
   const [showAdd, setShowAdd] = useState(false);
+  const [editItem, setEditItem] = useState(null);
   const [orderQty, setOrderQty] = useState({});
 
   const canManage = ['admin', 'registrar'].includes(user.role);
@@ -150,6 +151,9 @@ export default function Canteen() {
                           className={`text-xs px-3 py-1.5 rounded-lg font-medium ${item.available ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
                           {item.available ? 'Available' : 'Unavailable'}
                         </button>
+                        <button onClick={() => setEditItem(item)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit">
+                          <Pencil className="w-4 h-4" />
+                        </button>
                         <button onClick={() => handleDeleteItem(item.id)} className="text-xs px-3 py-1.5 rounded-lg bg-red-100 text-red-700 font-medium ml-auto">Delete</button>
                       </>
                     )}
@@ -207,6 +211,69 @@ export default function Canteen() {
       )}
 
       {showAdd && <AddMenuModal onClose={() => { setShowAdd(false); loadAll(); }} />}
+      {editItem && <EditMenuModal item={editItem} onClose={() => { setEditItem(null); loadAll(); }} />
+    </div>
+  );
+}
+
+function EditMenuModal({ item, onClose }) {
+  const [form, setForm] = useState({
+    name: item.name || '',
+    category: item.category || 'lunch',
+    price: item.price || '',
+    description: item.description || '',
+    is_available: item.available ? 1 : 0,
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await api.put(`/canteen/menu/${item.id}`, { ...form, price: parseFloat(form.price) });
+      toast.success('Menu item updated!');
+      onClose();
+    } catch (err) { toast.error(err.response?.data?.error || 'Failed to update'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-md">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Edit Menu Item</h2>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Item Name *</label>
+            <input required value={form.name} onChange={e => set('name', e.target.value)} className="input w-full" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Category *</label>
+            <select required value={form.category} onChange={e => set('category', e.target.value)} className="input w-full">
+              {['breakfast', 'lunch', 'snacks', 'beverages', 'dinner'].map(c => <option key={c} value={c} className="capitalize">{c}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Price (₹) *</label>
+            <input required type="number" min="0" step="0.5" value={form.price} onChange={e => set('price', e.target.value)} className="input w-full" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Description</label>
+            <textarea value={form.description} onChange={e => set('description', e.target.value)} className="input w-full" rows={2} />
+          </div>
+          <div className="flex items-center gap-2">
+            <input type="checkbox" id="is_available" checked={form.is_available === 1} onChange={e => set('is_available', e.target.checked ? 1 : 0)} />
+            <label htmlFor="is_available" className="text-sm font-medium">Available</label>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Saving...' : 'Save Changes'}</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

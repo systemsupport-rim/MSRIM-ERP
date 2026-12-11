@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Search, Plus, Eye, X, BarChart2, BookOpen, UserX, UserCheck, Trash2 } from 'lucide-react';
+import { Search, Plus, Eye, X, BarChart2, BookOpen, UserX, UserCheck, Trash2, Pencil } from 'lucide-react';
 
 async function confirmAction(msg) { return window.confirm(msg); }
 
@@ -21,6 +21,7 @@ export default function Students() {
   const [batchYear, setBatchYear] = useState('');
   const [selected,  setSelected]  = useState(null);
   const [showAdd,   setShowAdd]   = useState(false);
+  const [editItem,  setEditItem]  = useState(null);
 
   useEffect(() => {
     api.get('/structure/programs').then(r => setPrograms(r.data || []));
@@ -167,6 +168,10 @@ export default function Students() {
                           {s.status === 'active' ? <UserX className="w-3 h-3" /> : <UserCheck className="w-3 h-3" />}
                           {s.status === 'active' ? 'Deactivate' : 'Activate'}
                         </button>
+                        <button title="Edit student" onClick={() => setEditItem(s)}
+                          className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg">
+                          <Pencil className="w-4 h-4" />
+                        </button>
                         {user.role === 'admin' && (
                           <button title="Delete student" onClick={async () => {
                             if (!await confirmAction(`Permanently delete ${s.name}? This cannot be undone.`)) return;
@@ -199,6 +204,7 @@ export default function Students() {
         />
       )}
       {showAdd && ['admin', 'registrar'].includes(user.role) && <AddStudentModal onClose={() => { setShowAdd(false); fetchStudents(); }} />}
+      {editItem && <EditStudentModal student={editItem} onClose={() => { setEditItem(null); fetchStudents(); }} />
     </div>
   );
 }
@@ -380,6 +386,72 @@ function StudentDetailModal({ student, canManage, onClose }) {
             </button>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function EditStudentModal({ student, onClose }) {
+  const [form, setForm] = useState({
+    name: student.name || '',
+    email: student.email || '',
+    phone: student.phone || '',
+    department: student.department || '',
+    semester: student.semester || '1',
+    section: student.section || 'A',
+    status: student.status || 'active',
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await api.put(`/students/${student.id}`, form);
+      toast.success('Student updated!');
+      onClose();
+    } catch (err) { toast.error(err.response?.data?.error || 'Failed to update student'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Edit Student</h2>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-2 gap-4">
+          {[['Name', 'name', 'text', true], ['Email', 'email', 'email', true], ['Phone', 'phone', 'tel', false], ['Department', 'department', 'text', false]].map(([l, k, t, req]) => (
+            <div key={k}>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{l}{req && <span className="text-red-500"> *</span>}</label>
+              <input type={t} required={req} value={form[k]} onChange={e => set(k, e.target.value)} className="input-field" />
+            </div>
+          ))}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Semester</label>
+            <select value={form.semester} onChange={e => set('semester', e.target.value)} className="select-field">
+              {[1, 2, 3, 4].map(s => <option key={s} value={s}>Semester {s}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Section</label>
+            <select value={form.section} onChange={e => set('section', e.target.value)} className="select-field">
+              {['A', 'B', 'C', 'D', 'FPM'].map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+          <div className="col-span-2">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+            <select value={form.status} onChange={e => set('status', e.target.value)} className="select-field">
+              {['active', 'inactive', 'graduated', 'suspended'].map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+          <div className="col-span-2 flex justify-end gap-3 pt-2">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Saving...' : 'Save Changes'}</button>
+          </div>
+        </form>
       </div>
     </div>
   );

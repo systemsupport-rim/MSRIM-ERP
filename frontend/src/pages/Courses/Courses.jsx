@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { BookOpen, Plus, X, Users, Clock, Trash2, PowerOff, Power } from 'lucide-react';
+import { BookOpen, Plus, X, Users, Clock, Trash2, PowerOff, Power, Pencil } from 'lucide-react';
 
 export default function Courses() {
   const { user } = useAuth();
@@ -11,6 +11,7 @@ export default function Courses() {
   const [showAdd, setShowAdd] = useState(false);
   const [semFilter, setSemFilter] = useState('');
   const [selected, setSelected] = useState(null);
+  const [editItem, setEditItem] = useState(null);
 
   useEffect(() => { api.get('/courses').then(r => setCourses(r.data)).finally(() => setLoading(false)); }, []);
 
@@ -59,6 +60,10 @@ export default function Courses() {
                     {['admin','registrar','hod'].includes(user.role) && (
                       <td className="table-td">
                         <div className="flex items-center gap-1.5">
+                          <button onClick={() => setEditItem(c)}
+                            className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit">
+                            <Pencil className="w-4 h-4" />
+                          </button>
                           <button onClick={async () => {
                             const action = c.status === 'inactive' ? 'activate' : 'deactivate';
                             if (!window.confirm(`${action === 'activate' ? 'Activate' : 'Deactivate'} "${c.name}"?`)) return;
@@ -89,6 +94,7 @@ export default function Courses() {
 
       {selected && <CourseDetailModal course={selected} onClose={() => setSelected(null)} />}
       {showAdd && <AddCourseModal onClose={() => { setShowAdd(false); api.get('/courses').then(r => setCourses(r.data)); }} />}
+      {editItem && <EditCourseModal course={editItem} onClose={() => { setEditItem(null); api.get('/courses').then(r => setCourses(r.data)); }} />
     </div>
   );
 }
@@ -177,6 +183,68 @@ function CourseDetailModal({ course, onClose }) {
             )}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function EditCourseModal({ course, onClose }) {
+  const [form, setForm] = useState({
+    name: course.name || '',
+    code: course.code || '',
+    credits: course.credits || '3',
+    semester: course.semester || '1',
+    description: course.description || '',
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await api.put(`/courses/${course.id}`, form);
+      toast.success('Course updated!');
+      onClose();
+    } catch (err) { toast.error(err.response?.data?.error || 'Failed to update course'); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Edit Course</h2>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Course Code *</label>
+            <input required value={form.code} onChange={e => set('code', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Credits</label>
+            <input type="number" value={form.credits} onChange={e => set('credits', e.target.value)} className="input-field" />
+          </div>
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Course Name *</label>
+            <input required value={form.name} onChange={e => set('name', e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Semester</label>
+            <select value={form.semester} onChange={e => set('semester', e.target.value)} className="select-field">
+              {[1, 2, 3, 4].map(s => <option key={s} value={s}>Semester {s}</option>)}
+            </select>
+          </div>
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1">Description</label>
+            <textarea value={form.description} onChange={e => set('description', e.target.value)} className="input-field" rows={3} />
+          </div>
+          <div className="col-span-2 flex justify-end gap-3 pt-2">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Saving...' : 'Save Changes'}</button>
+          </div>
+        </form>
       </div>
     </div>
   );

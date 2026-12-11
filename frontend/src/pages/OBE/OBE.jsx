@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Star, Plus, X, Target } from 'lucide-react';
+import { Star, Plus, X, Target, Pencil } from 'lucide-react';
 
 export default function OBE() {
   const { user } = useAuth();
@@ -11,6 +11,7 @@ export default function OBE() {
   const [mapping, setMapping] = useState(null);
   const [tab, setTab] = useState('outcomes');
   const [showAddCO, setShowAddCO] = useState(false);
+  const [editCO, setEditCO] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -61,6 +62,11 @@ export default function OBE() {
                 </div>
                 <p className="text-xs text-gray-400 mt-1">{co.course_name} · {co.course_code}</p>
               </div>
+              {canEdit && (
+                <button onClick={() => setEditCO(co)} className="p-1.5 text-gray-400 hover:text-msrim-blue hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
+                  <Pencil className="w-4 h-4" />
+                </button>
+              )}
             </div>
           ))}
           {!loading && !cos.length && <div className="card text-center py-12 text-gray-400">No course outcomes defined</div>}
@@ -130,6 +136,59 @@ export default function OBE() {
       )}
 
       {showAddCO && <AddCOModal onClose={() => { setShowAddCO(false); api.get('/obe/course-outcomes').then(r => setCos(r.data)); }} />}
+      {editCO && <EditCOModal co={editCO} onClose={() => { setEditCO(null); api.get('/obe/course-outcomes').then(r => setCos(r.data)); }} />}
+    </div>
+  );
+}
+
+function EditCOModal({ co, onClose }) {
+  const [form, setForm] = useState({ course_id: co.course_id, code: co.code, description: co.description, bloom_level: co.bloom_level });
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  useEffect(() => { api.get('/courses').then(r => setCourses(r.data)); }, []);
+  async function handleSubmit(e) {
+    e.preventDefault(); setLoading(true);
+    try { await api.put(`/obe/course-outcomes/${co.id}`, form); toast.success('CO updated!'); onClose(); }
+    catch (err) { toast.error(err.response?.data?.error || 'Failed'); } finally { setLoading(false); }
+  }
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-md">
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="font-bold text-xl">Edit Course Outcome</h2>
+          <button onClick={onClose}><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Course *</label>
+            <select required value={form.course_id} onChange={e => set('course_id', e.target.value)} className="select-field">
+              <option value="">Select Course</option>
+              {courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">CO Code *</label>
+              <input required value={form.code} onChange={e => set('code', e.target.value)} className="input-field" placeholder="CO1" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Bloom's Level</label>
+              <select value={form.bloom_level} onChange={e => set('bloom_level', e.target.value)} className="select-field">
+                {['Remembering','Understanding','Applying','Analysing','Evaluating','Creating'].map(b => <option key={b}>{b}</option>)}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Description *</label>
+            <textarea required value={form.description} onChange={e => set('description', e.target.value)} className="input-field" rows={3} />
+          </div>
+          <div className="flex justify-end gap-3">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Saving...' : 'Save Changes'}</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

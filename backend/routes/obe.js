@@ -80,6 +80,24 @@ router.post('/course-outcomes', authorize('faculty','admin','hod'), (req, res) =
   res.status(201).json({ id: result.lastInsertRowid });
 });
 
+router.put('/course-outcomes/:id', authorize('faculty','admin','hod'), (req, res) => {
+  try {
+    const { course_id, code, description, bloom_level } = req.body;
+    const co = db.prepare('SELECT * FROM course_outcomes WHERE id=?').get(req.params.id);
+    if (!co) return res.status(404).json({ error: 'Not found.' });
+    const fields = [];
+    const params = [];
+    if (course_id !== undefined) { fields.push('course_id=?'); params.push(course_id); }
+    if (code) { fields.push('code=?'); params.push(code); }
+    if (description) { fields.push('description=?'); params.push(description); }
+    if (bloom_level) { fields.push('bloom_level=?'); params.push(bloom_level); }
+    if (fields.length === 0) return res.json({ message: 'No changes.' });
+    params.push(req.params.id);
+    db.prepare(`UPDATE course_outcomes SET ${fields.join(',')} WHERE id=?`).run(...params);
+    res.json({ message: 'Updated.' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 router.get('/program-outcomes', (req, res) => {
   const { program_id } = req.query;
   let q = `SELECT po.*, p.name as program_name FROM program_outcomes po JOIN programs p ON po.program_id = p.id WHERE 1=1`;
